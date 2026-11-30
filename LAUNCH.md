@@ -1,7 +1,7 @@
 # LAUNCH — THE ONE LIST (9 Nov 2026). Nothing else counts; TOMORROW.md is history + notes.
 
 ## THE TO-DO LIST (17 Nov 2026, Roman: "one to-do list that we go back to and go through always"). THIS BLOCK IS THE LIST; everything below it is history and detail. Tick with [x] and the date. New finds: does it lose work or stop the app? No → "After the App Store".
-STATE 30 Nov 15:30: LIVE v5.0.343 · #895. DEV v5.0.349 · #901 (run 855: ONE LAYOUT ON EVERY PHONE — confirmed by Roman on his iPhone in both zoom settings). Files at v5.0.350 · #902. NEXT RUN NUMBER 857. On dev, not yet live: desktop camera, VERSIONS, the export box, one layout on every phone. IN THE FILES, NOT YET ON DEV: delete while cross-swiped (last version left the card pointing past the end; big-view delete never told the server) — cured in v5.0.350, test 86 new; run 856 red by the TEST (parts 1+2 green — the card fix works; part 3 opened the draw-only big view, which has no Hide button; door openBigViewWithButtons added).
+STATE 30 Nov 16:00: LIVE v5.0.343 · #895. DEV v5.0.350 · #902 (run 857: delete works on a cross-swiped card and in the big view; test 86 green). Files at v5.0.351 · #903 (holds: no VERSIONS button on a lying iPhone in storyboards — agreed 30 Nov; first run 858). NEXT RUN NUMBER 858 (deploy of v5.0.351), full run after it 859. On dev, not yet live: desktop camera, VERSIONS, the export box, one layout on every phone, delete while cross-swiped. NEXT: Roman tries the delete on his iPhone; then ONE full run (859), then live.
 
 JOB 1 — UPLOADS (17 Nov)
 - [x] (17 Nov, dev v5.0.302 run 779 + server run 780, test 74) 1. Uploaded pictures belong to their project → Delete now takes them too (the "125 pictures")

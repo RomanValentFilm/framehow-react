@@ -377,6 +377,10 @@
   @media (max-width:430px) and (orientation:portrait){.view-btn[data-view="ver"]{display:none;}}
   /* iPhone portrait: hide GRID/GRID4 (not enough room) — NEEDS stays in detail bar */
   @media (max-width:430px) and (orientation:portrait){.view-btn[data-view="overview"],.view-btn[data-view="grid4"]{display:none;}}
+  /* iPhone LYING, storyboards (30 Nov, Roman: "you cannot press it anyway") — the
+     button only answered "Full Overview available only on your iPad/desktop".
+     A fitting keeps its buttons as they are. */
+  @media (max-height:430px) and (orientation:landscape){body:not(.fitting-mode) .view-btn[data-view="overview"]{display:none;}}
   /* iPhone portrait + landscape project: hide frame count badge */
   @media (max-width:430px) and (orientation:portrait){body:not(.portrait-mode) .frame-badge{display:none;}}
   /* iPhone, portrait: no room for the version number (#497). Turn the phone to

@@ -56,3 +56,26 @@ test('one versions view: a storyboard has VERSIONS and no M+3; a fitting keeps i
   await expect.poll(() => vm(d), { timeout: 10_000 }).toBe('grid4');
   await d.close();
 });
+
+// ON A LYING iPHONE THE BUTTON IS NOT THERE (30 Nov, Roman: "shall we not show
+// the VERSIONS button in horizontal iphone... since you cannot press it
+// anyway? (keep fittings as are)"). Pressed there, it only said the view is
+// for bigger screens.
+test('one versions view: a lying iPhone shows no VERSIONS in a storyboard', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const d = await Device.open(browser, 'phone', token, false, { phone: { width: 844, height: 390 } });
+  const shown = (view: string) => d.page.evaluate((v) => {
+    const b = document.querySelector(`.view-btn[data-view="${v}"]`) as HTMLElement | null;
+    return b ? getComputedStyle(b).display !== 'none' : null;
+  }, view);
+
+  for (const kind of ['landscape', 'portrait'] as const) {
+    say(`a ${kind} storyboard on the lying iPhone: no VERSIONS`);
+    await d.newProjectOfKind(`LYING ${kind}`, kind, 3);
+    await d.settle();
+    await clearTheWay(d);
+    expect(await shown('overview'), `VERSIONS IS SHOWN on a lying iPhone (${kind} project) — it cannot be used there`).toBe(false);
+  }
+
+  await d.close();
+});
