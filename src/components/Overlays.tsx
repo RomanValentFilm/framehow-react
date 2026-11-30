@@ -2,8 +2,8 @@
 
 /** "Turn the device" — a phone on its corner between two curved arrows (30 Nov,
  *  Roman: "add an icon above the text... only for the ipad text when pressing 3x2
- *  in vertical"). Our own drawing; above the words of the 3x2 note, on an iPad
- *  only (globals.css hides it on a phone). */
+ *  in vertical"; later the same day: "also in vertical iphone"). Our own drawing;
+ *  above the words of the 3x2 note, on iPad and iPhone. */
 function TurnIcon() {
   return (
     <svg className="rotate-icon" viewBox="0 0 64 64" width="80" height="80" fill="none" stroke="#fff"

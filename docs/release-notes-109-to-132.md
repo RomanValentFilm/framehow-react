@@ -818,6 +818,10 @@ v5.0.225 · #777 (10 Nov, night)
 
 - **A lying iPhone shows no VERSIONS button in a storyboard** (Roman, 30 Nov: "you cannot press it anyway"). Pressed there it only answered that the view is for bigger screens; the upright iPhone already hid it. One CSS rule; a fitting is not touched by it (the rule excludes fittings), iPad and desktop are as before. Test 85 has a second part for it (horizontal and vertical project).
 
-## v5.0.352 · #904 (next)
+## v5.0.352 · #904 (dev, run 859, 30 Nov 16:26 — 2 passed: test 85. Icon agreed with Roman from a mock-up: 80 units, thin lines, quarter-circle arrows)
 
 - **A "turn the device" icon above the 3×2 note on an upright iPad** (Roman, 30 Nov: "add an icon above the text… only for the ipad text when pressing 3x2 in vertical") — above "Please rotate the screen, the 3×2 view is available only in landscape view". Our own drawing (a phone on its corner between two arrows); no words changed; the iPhone's note and the other notes are as before. Decided the same day: an upright 3×2 on the iPad (three buttons per card) is for AFTER Apple; a sideways 3×2 on an upright iPad is not to be built.
+
+## v5.0.353 · #905 (next)
+
+- **The turn icon also on the upright iPhone's 3×2 note** (Roman, 30 Nov: "put that same rotate icon also in vertical iphone when pressing 3x2 over the text"). The rule that hid it on phones is gone; same icon, same words.
