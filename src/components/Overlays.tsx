@@ -1,5 +1,20 @@
 // Toast, rotate-msg, swipe-hint, hidden file inputs.
 
+/** "Turn the device" — a phone on its corner between two curved arrows (30 Nov,
+ *  Roman: "add an icon above the text... only for the ipad text when pressing 3x2
+ *  in vertical"). Our own drawing; above the words of the 3x2 note, on an iPad
+ *  only (globals.css hides it on a phone). */
+function TurnIcon() {
+  return (
+    <svg className="rotate-icon" viewBox="0 0 64 64" width="80" height="80" fill="none" stroke="#fff"
+      strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <g transform="translate(32 32) rotate(-45)"><rect x="-11" y="-19" width="22" height="38" rx="5" /></g>
+      <path d="M54.5 26A15 15 0 0 0 39.5 11" /><path d="M39.5 11L43.7 14.5L43.7 7.5Z" fill="#fff" />
+      <path d="M9.5 38A15 15 0 0 0 24.5 53" /><path d="M24.5 53L20.3 49.5L20.3 56.5Z" fill="#fff" />
+    </svg>
+  );
+}
+
 export function Overlays() {
   return (
     <>
@@ -37,6 +52,7 @@ export function Overlays() {
       </div>
       <div className="rotate-msg" id="g3RotateMsg">
         <span>
+          <TurnIcon />
           Please rotate the screen,<br />
           the 3×2 view is available<br />
           only in landscape view

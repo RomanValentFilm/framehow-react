@@ -617,6 +617,8 @@
   .toast.show.toast-through{pointer-events:none;}   /* the storage notice only: it takes no tap, a tap goes through it (16 Nov) */
   .rotate-msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);z-index:400;opacity:0;pointer-events:none;transition:opacity .3s;}
   .rotate-msg.show{opacity:1;pointer-events:auto;}
+  .rotate-msg .rotate-icon{display:block;margin:0 auto 16px;}
+  @media (max-width:430px){.rotate-msg .rotate-icon{display:none;}}
   .rotate-msg span{color:#fff;font-family:var(--font);font-size:22px;font-weight:700;text-align:center;line-height:1.4;letter-spacing:0.5px;padding:24px;}
   .swipe-hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.9);z-index:350;opacity:0;pointer-events:none;transition:opacity .3s;}
   .swipe-hint.show{opacity:1;pointer-events:auto;}

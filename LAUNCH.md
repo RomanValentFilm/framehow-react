@@ -1,7 +1,7 @@
 # LAUNCH — THE ONE LIST (9 Nov 2026). Nothing else counts; TOMORROW.md is history + notes.
 
 ## THE TO-DO LIST (17 Nov 2026, Roman: "one to-do list that we go back to and go through always"). THIS BLOCK IS THE LIST; everything below it is history and detail. Tick with [x] and the date. New finds: does it lose work or stop the app? No → "After the App Store".
-STATE 30 Nov 16:00: LIVE v5.0.343 · #895. DEV v5.0.350 · #902 (run 857: delete works on a cross-swiped card and in the big view; test 86 green). Files at v5.0.351 · #903 (holds: no VERSIONS button on a lying iPhone in storyboards — agreed 30 Nov; first run 858). NEXT RUN NUMBER 858 (deploy of v5.0.351), full run after it 859. On dev, not yet live: desktop camera, VERSIONS, the export box, one layout on every phone, delete while cross-swiped. NEXT: Roman tries the delete on his iPhone; then ONE full run (859), then live.
+STATE 30 Nov 16:12: LIVE v5.0.343 · #895. DEV v5.0.351 · #903 (run 858: no VERSIONS button on a lying iPhone in storyboards; run 857: delete while cross-swiped). Files at v5.0.352 · #904 (holds: turn icon above the 3x2 note on an upright iPad). NEXT RUN NUMBER 859 (deploy of v5.0.352), THE FULL RUN after it = 860. On dev, not yet live: desktop camera, VERSIONS, the export box, one layout on every phone, delete while cross-swiped, no VERSIONS on a lying iPhone. DECIDED 30 Nov: upright 3x2 on the iPad (3 buttons per card) is AFTER Apple; no sideways 3x2. NEXT: full run 860, green → Roman decides about live.
 
 JOB 1 — UPLOADS (17 Nov)
 - [x] (17 Nov, dev v5.0.302 run 779 + server run 780, test 74) 1. Uploaded pictures belong to their project → Delete now takes them too (the "125 pictures")

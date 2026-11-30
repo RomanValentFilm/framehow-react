@@ -814,6 +814,10 @@ v5.0.225 · #777 (10 Nov, night)
 - **Delete in the big view tells the server.** That door took the version off the device only, so it came back with the next sync. Same cure, same function.
 - Test 86 "delete while cross-swiped": last version, middle version, big view — each checked on the card, in the send, and on the second device.
 
-## v5.0.351 · #903 (next)
+## v5.0.351 · #903 (dev, run 858, 30 Nov 16:06 — 2 passed: test 85)
 
 - **A lying iPhone shows no VERSIONS button in a storyboard** (Roman, 30 Nov: "you cannot press it anyway"). Pressed there it only answered that the view is for bigger screens; the upright iPhone already hid it. One CSS rule; a fitting is not touched by it (the rule excludes fittings), iPad and desktop are as before. Test 85 has a second part for it (horizontal and vertical project).
+
+## v5.0.352 · #904 (next)
+
+- **A "turn the device" icon above the 3×2 note on an upright iPad** (Roman, 30 Nov: "add an icon above the text… only for the ipad text when pressing 3x2 in vertical") — above "Please rotate the screen, the 3×2 view is available only in landscape view". Our own drawing (a phone on its corner between two arrows); no words changed; the iPhone's note and the other notes are as before. Decided the same day: an upright 3×2 on the iPad (three buttons per card) is for AFTER Apple; a sideways 3×2 on an upright iPad is not to be built.
