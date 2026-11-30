@@ -12,6 +12,7 @@
 //
 // A crop function may come here later (Roman, 23 Oct) — not now.
 
+import { screenDensity, screenStretch } from './screenFit';
 import { state, bumpRenderTick } from '../store/state';
 import type { Stroke } from '../store/state';
 import { getStripVersions, getStripActiveTab, setStripActiveTab, followVersion, stripScrollId, versionStars, reorderByStars, relabelStripVersions } from './helpers';
@@ -329,7 +330,7 @@ function clockAndBattery(shown: boolean): void {
 let _root: HTMLElement | null = null;
 
 function paintItem(cvs: HTMLCanvasElement, it: Item): void {
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const dpr = Math.min(3 * screenStretch(), screenDensity());   // 3 of the glass's own pixels at most, the stretch counted in
   const ctx = cvs.getContext('2d')!;
   let img: HTMLImageElement | null = null;
   const draw = () => {

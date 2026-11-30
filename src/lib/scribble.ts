@@ -4,6 +4,7 @@
 // stores coordinates relative to its card (0-1 normalized) so they travel
 // with reordered frames. Cross-frame strokes split at zone boundaries.
 
+import { screenDensity } from './screenFit';
 import { state, useStore, bumpRenderTick } from '../store/state';
 import type { Stroke } from '../store/state';
 import { flushSyncNow, markFrameDirty, noteStrokeEnded } from './currentProject';
@@ -361,7 +362,7 @@ export function attachScribbleOverlays(): void {
 
   container.querySelector('.scribble-page-canvas')?.remove();
 
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = screenDensity();
   const w = container.scrollWidth;
   const h = container.scrollHeight;
 
@@ -393,7 +394,7 @@ export function attachScribbleOverlays(): void {
 // ─── Render ──────────────────────────────────────────────────────────
 
 function renderAllScribbles(cvs: HTMLCanvasElement): void {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = screenDensity();
   const ctx = cvs.getContext('2d')!;
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -608,7 +609,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
   /** Flush accumulated raw points as progressive render */
   function flushAccumulated(): void {
     if (raw.length < 2) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = screenDensity();
     const ctx = cvs.getContext('2d')!;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -671,7 +672,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
     if (!committed) return;
 
     // Progressive render (last segment only)
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = screenDensity();
     const ctx = cvs.getContext('2d')!;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

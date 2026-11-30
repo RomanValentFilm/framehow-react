@@ -13,6 +13,13 @@ import '@fontsource/dm-mono/500.css';
 import './styles/globals.css';
 import App from './App';
 
+// SAY HOW THE PHONE IS LAID OUT (30 Nov): index.html tells a phone to lay the
+// page out 320 wide and stretch it; the log says what came of it on this device.
+void import('./lib/syncTrace').then(({ trace }) => {
+  const f = (window as any).__fhFit as { device: string; laidOut: number; by: number } | undefined;
+  if (f) trace(`screen: device ${f.device} · laid out ${f.laidOut} wide${f.by !== 1 ? `, shown ×${f.by} (one layout on every phone)` : ''} · the page is ${window.innerWidth}×${window.innerHeight}`);
+});
+
 // A DESKTOP has one camera, ours: no FH CAM / PHONE CAM switch (24 Nov, Roman).
 // The same rule as camMode.ts isDesktop — a device without touch.
 if (!(navigator.maxTouchPoints > 1)) document.documentElement.classList.add('fh-desktop');

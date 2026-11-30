@@ -3,6 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script>
+// ONE LAYOUT ON EVERY PHONE (30 Nov 2026, Roman). For six months Framehow was
+// tuned on an iPhone with Display Zoom on "Larger Text" — a screen 320 units
+// wide. A phone on the default setting is 402 wide (a Pro Max 440): there the
+// same buttons and texts came out a fifth smaller, six in a row instead of five
+// ("this is total shit… we tuned the layout and now everything is too small").
+// So every phone is told to lay the page out 320 wide, the width it was made
+// for, and to stretch that picture to its own glass. Lying down, the width is
+// the same 320 turned: 320 × (long side ÷ short side).
+//   · a phone already 320 wide (Larger Text): nothing changes
+//   · iPad, desktop: not touched (short side 600 or more, or no touch)
+// It follows the turn of the phone; the setting is only written when it differs.
+(function(){
+  var meta=document.querySelector('meta[name="viewport"]'); if(!meta) return;
+  var asItWas=meta.getAttribute('content');
+  function fit(){
+    var s=Math.min(screen.width,screen.height), l=Math.max(screen.width,screen.height);
+    var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+    var want=asItWas, wide=0;
+    if(touch && s>320 && s<600){            // every phone: the widest is 440 (a Pro Max); the smallest tablet 744
+      var upright=window.matchMedia('(orientation: portrait)').matches;
+      wide=upright?320:Math.round(320*l/s);
+      want='width='+wide+', user-scalable=no, viewport-fit=cover';
+    }
+    if(meta.getAttribute('content')!==want) meta.setAttribute('content',want);
+    window.__fhFit={device:s+'x'+l, laidOut:wide||s, by:wide?Math.round(s/320*100)/100:1};
+  }
+  fit();
+  window.addEventListener('orientationchange',fit);
+  try{window.matchMedia('(orientation: portrait)').addEventListener('change',fit);}catch(e){}
+})();
+</script>
 <title>Framehow</title>
 <link rel="manifest" href="/app/manifest.json">
 <meta name="theme-color" content="#1a1a1a">

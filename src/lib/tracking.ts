@@ -20,7 +20,8 @@ const _SESSION_ID = (() => {
 const _TOUCH = 'ontouchstart' in window;
 const _DEVICE = (() => {
   const w = Math.min(screen.width, screen.height);
-  return w <= 430 ? 'phone' : _TOUCH ? 'tablet' : 'desktop';
+  // under 600: every phone (a Pro Max is 440 wide and was counted as a tablet until 30 Nov)
+  return (_TOUCH ? w < 600 : w <= 430) ? 'phone' : _TOUCH ? 'tablet' : 'desktop';
 })();
 
 // ── Browser detection ──────────────────────────────────────────────────────

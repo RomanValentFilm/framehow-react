@@ -798,7 +798,12 @@ v5.0.225 · #777 (10 Nov, night)
 
 - **Export, "Main Frame + One Selected Strip Frame": the four choices in Roman's order and words (30 Nov).** Main Frame + 1st Tagged Version · Main Frame + 1st Starred Frame · Main Frame + (v1) 1st Version · Main Frame + last captured Version — tagged on top; "Frame" dropped after "Version"; a clearer gap between the strip toggles above and these four. PDF and Keynote/PPTX alike. Which one is chosen to begin with is unchanged: (v1).
 
-## v5.0.348 · #900 (next)
+## v5.0.348 · #900 (dev, run 854, 30 Nov 14:27 — tests 53 and 85 green)
 
 - **Export choice: "Main Frame + 1st Starred Version"** (Roman, 30 Nov: "not frame!") — it was "… Starred Frame". All four now end the same way: Tagged Version, Starred Version, (v1) 1st Version, last captured Version.
 - **The export option is called "Main Frame + One Selected Strip (Frame Version)"** (Roman's words, 30 Nov; was "… Strip Frame"), and **the four version lines go grey when NEEDS, NOTES or TABLE is chosen** — beside the main frame stands that text then, not a version, so tagged / starred / v1 / last decide nothing (Roman, 30 Nov: keep all six toggles). They come back with ANGLE, SKETCH or REFS. Test 53.
+
+## v5.0.349 · #901 (next)
+
+- **ONE LAYOUT ON EVERY PHONE (30 Nov, Roman — found while taking the store screenshots).** Framehow had been tuned for six months on an iPhone with Display Zoom on "Larger Text", a screen 320 units wide. On the default setting an iPhone is 402 wide: the same buttons and texts came out a fifth smaller, six buttons in a row instead of five. Now every phone lays the page out 320 wide — the width it was made for — and stretches that picture to its own glass; lying down, the same 320 turned. A phone that is already 320 wide sees no change; iPad and desktop are not touched. The log says at the start what the device is and how it was laid out. NOT COVERED BY THE SIMULATOR (its phone ignores this page setting, as a desktop browser does): to be checked on Roman's iPhone with the zoom OFF — upright, lying, the turn, camera, DRAW, the keyboard.
+  The surfaces the app paints itself — the scribble layer and the MAX view — get the glass's full pixels with the stretch counted in (screenFit.ts), so nothing is softer than before. The version cards keep their fixed 960-pixel surface: on a normal-size phone that is spread by about a sixth, as it already was without this change and as it is on the iPad (after-Apple item 26). The widest phones (440) get the phone layout too; the statistics count them as phones.
