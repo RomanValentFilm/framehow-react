@@ -790,6 +790,10 @@ v5.0.225 · #777 (10 Nov, night)
 - **A desktop whose browser gives no camera (24 Nov; every word agreed with Roman).** Pressing CAM there opened the Finder window without a word. Now a box: "FRAMEHOW DOES NOT HAVE PERMISSION TO REACH YOUR CAMERA — To allow it, click the icon at the left end of the address bar (two small sliders), allow the camera and then click the "TRY AGAIN" button." (Chrome; Safari: "open the menu Safari → Settings for <the site>"; other browsers: "in your browser's settings"), with TRY AGAIN and Cancel — or, when there is no camera to give, "FRAMEHOW FOUND NO CAMERA — This computer has no camera, or another program is using it." No "load a picture instead": he pressed CAM. Desktop only; phones and tablets keep what they had.
 - **The round arrow in the camera, on a desktop, only with more than one camera.** It switches front and back; with one camera it did nothing. Its place is kept. Test 84 covers the boxes.
 
-## v5.0.346 · #898 (next)
+## v5.0.346 · #898 (dev, run 852, 30 Nov 14:06 — tests 84 and 85 green)
 
 - **One view of a shot with its versions: VERSIONS (30 Nov, Roman).** "M+2 and M+3 is too many views… keep only M+2 and call it differently." The M+2 button is now VERSIONS (his word; GALLERY was too close to LIBRARY). A storyboard no longer shows M+3, and anything that asks a storyboard for that view — also a project left in it by an older version — gets VERSIONS. A fitting keeps the same view as its LOOKS GALLERY. Test 85.
+
+## v5.0.347 · #899 (next)
+
+- **Export, "Main Frame + One Selected Strip Frame": the four choices in Roman's order and words (30 Nov).** Main Frame + 1st Tagged Version · Main Frame + 1st Starred Frame · Main Frame + (v1) 1st Version · Main Frame + last captured Version — tagged on top; "Frame" dropped after "Version"; a clearer gap between the strip toggles above and these four. PDF and Keynote/PPTX alike. Which one is chosen to begin with is unchanged: (v1).

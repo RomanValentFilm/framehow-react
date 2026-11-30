@@ -1,9 +1,10 @@
 // "MAIN FRAME + ONE SELECTED STRIP FRAME" (30 Oct, Roman). The export layout
 // that was called "Double Strip", in the PDF and the Keynote boxes:
-//   1. Main Frame + (v1) 1st Version Frame        — the default
-//   2. Main Frame + last captured Version Frame   — the last in the row with a picture
-//   3. Main Frame + 1st Starred Frame
-//   4. Main Frame + 1st Tagged Frame
+// THE ORDER AND THE WORDS SINCE 30 Nov (Roman): tagged on top —
+//   1. Main Frame + 1st Tagged Version
+//   2. Main Frame + 1st Starred Frame
+//   3. Main Frame + (v1) 1st Version              — still the one chosen to begin with
+//   4. Main Frame + last captured Version         — the last in the row with a picture
 // ("Main Frame + Active Frame" is gone.)
 //
 //     npm run t -- -g "one selected strip frame"
@@ -26,7 +27,7 @@ type Pick = { v1: string; last: string; starred: string; tagged: string };
 const pick = (d: Device) => d.page.evaluate(() =>
   (window as never as { __fh_test: { doublePick(i: number, s: string): Pick } }).__fh_test.doublePick(0, 'ver'));
 
-test('one selected strip frame: the four choices, v1 first and the default, in the PDF and Keynote boxes', async ({ browser }) => {
+test('one selected strip frame: the four choices in order — tagged, starred, v1 (the default), last — in the PDF and Keynote boxes', async ({ browser }) => {
   const { token } = await freshAccount();
   const d = await Device.open(browser, 'desktop', token);
   await d.newProjectOfKind('ONE SELECTED STRIP FRAME', 'landscape', 2);
@@ -38,7 +39,10 @@ test('one selected strip frame: the four choices, v1 first and the default, in t
     const values = await d.page.locator(`input[name="${pre}DoubleMode"]`).evaluateAll((els) =>
       els.map((e) => `${(e as HTMLInputElement).value}${(e as HTMLInputElement).checked ? '*' : ''}`));
     say(`   ${pre} box: ${values.join(', ')}`);
-    expect(values, `${pre}: the four choices in Roman's order, v1 the default`).toEqual(['v1*', 'last', 'starred', 'tagged']);
+    expect(values, `${pre}: the four choices in Roman's order, v1 the default`).toEqual(['tagged', 'starred', 'v1*', 'last']);
+    const words = await d.page.locator(`input[name="${pre}DoubleMode"] + span`).allTextContents();
+    expect(words, `${pre}: the words`).toEqual(['Main Frame + 1st Tagged Version', 'Main Frame + 1st Starred Frame',
+      'Main Frame + (v1) 1st Version', 'Main Frame + last captured Version']);
   }
   const titles = await d.page.locator('.exp-opt-text strong').allTextContents();
   expect(titles.filter((t) => t === 'Main Frame + One Selected Strip Frame').length, 'the title, in both boxes').toBe(2);

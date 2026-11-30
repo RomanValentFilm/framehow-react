@@ -337,23 +337,25 @@ export function Modals() {
             <div className="exp-inline-controls" id="exportDoubleStripWrap" style={{ display: 'none' }}>
               <div className="exp-strip-picker" id="exportDoubleStripPicker"></div>
               <div className="exp-double-mode">
-                {/* 30 Oct, Roman: v1 first and the default; "last" = the last version
-                    in the row with a picture (v1, v2 … v9 → v9); Active Frame gone. */}
+                {/* THE ORDER AND THE WORDS ARE ROMAN'S (30 Nov): tagged on top, then
+                    starred, v1, last. v1 stays the one that is chosen to begin with (30 Oct):
+                    every shot has a first version, not every shot has a tagged or starred one.
+                    "last" = the last version in the row with a picture (v1 … v9 → v9). */}
                 <label className="exp-strip-opt">
-                  <input type="radio" name="exportDoubleMode" value="v1" defaultChecked />
-                  <span>Main Frame + (v1) 1st Version Frame</span>
-                </label>
-                <label className="exp-strip-opt">
-                  <input type="radio" name="exportDoubleMode" value="last" />
-                  <span>Main Frame + last captured Version Frame</span>
+                  <input type="radio" name="exportDoubleMode" value="tagged" />
+                  <span>Main Frame + 1st Tagged Version</span>
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="exportDoubleMode" value="starred" />
                   <span>Main Frame + 1st Starred Frame</span>
                 </label>
                 <label className="exp-strip-opt">
-                  <input type="radio" name="exportDoubleMode" value="tagged" />
-                  <span>Main Frame + 1st Tagged Frame</span>
+                  <input type="radio" name="exportDoubleMode" value="v1" defaultChecked />
+                  <span>Main Frame + (v1) 1st Version</span>
+                </label>
+                <label className="exp-strip-opt">
+                  <input type="radio" name="exportDoubleMode" value="last" />
+                  <span>Main Frame + last captured Version</span>
                 </label>
               </div>
             </div>
@@ -544,23 +546,25 @@ export function Modals() {
             <div className="exp-inline-controls" id="pptxDoubleStripWrap" style={{ display: 'none' }}>
               <div className="exp-strip-picker" id="pptxDoubleStripPicker"></div>
               <div className="exp-double-mode">
-                {/* 30 Oct, Roman: v1 first and the default; "last" = the last version
-                    in the row with a picture (v1, v2 … v9 → v9); Active Frame gone. */}
+                {/* THE ORDER AND THE WORDS ARE ROMAN'S (30 Nov): tagged on top, then
+                    starred, v1, last. v1 stays the one that is chosen to begin with (30 Oct):
+                    every shot has a first version, not every shot has a tagged or starred one.
+                    "last" = the last version in the row with a picture (v1 … v9 → v9). */}
                 <label className="exp-strip-opt">
-                  <input type="radio" name="pptxDoubleMode" value="v1" defaultChecked />
-                  <span>Main Frame + (v1) 1st Version Frame</span>
-                </label>
-                <label className="exp-strip-opt">
-                  <input type="radio" name="pptxDoubleMode" value="last" />
-                  <span>Main Frame + last captured Version Frame</span>
+                  <input type="radio" name="pptxDoubleMode" value="tagged" />
+                  <span>Main Frame + 1st Tagged Version</span>
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="pptxDoubleMode" value="starred" />
                   <span>Main Frame + 1st Starred Frame</span>
                 </label>
                 <label className="exp-strip-opt">
-                  <input type="radio" name="pptxDoubleMode" value="tagged" />
-                  <span>Main Frame + 1st Tagged Frame</span>
+                  <input type="radio" name="pptxDoubleMode" value="v1" defaultChecked />
+                  <span>Main Frame + (v1) 1st Version</span>
+                </label>
+                <label className="exp-strip-opt">
+                  <input type="radio" name="pptxDoubleMode" value="last" />
+                  <span>Main Frame + last captured Version</span>
                 </label>
               </div>
             </div>

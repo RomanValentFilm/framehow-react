@@ -763,7 +763,9 @@
   .exp-strip-opt:hover{background:var(--surface2);}
   .exp-strip-opt input[type="radio"],.exp-strip-opt input[type="checkbox"]{accent-color:var(--accent);}
   .exp-inline-controls{padding:4px 0 6px 0;margin-left:2px;}
-  .exp-double-mode{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0;}
+  /* A CLEAR GAP above (30 Nov, Roman): the strip toggles and these four are two different
+     choices — which strip, and which of its versions. Was 6px. */
+  .exp-double-mode{display:flex;flex-wrap:wrap;gap:6px;padding:18px 0 0;}
   .exp-ver-section{margin-bottom:8px;}
   .exp-ver-section:last-child{margin-bottom:0;}
   .exp-ver-section:last-child{margin-bottom:0;}
