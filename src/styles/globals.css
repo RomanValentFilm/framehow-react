@@ -766,6 +766,9 @@
   /* A CLEAR GAP above (30 Nov, Roman): the strip toggles and these four are two different
      choices — which strip, and which of its versions. Was 6px. */
   .exp-double-mode{display:flex;flex-wrap:wrap;gap:6px;padding:18px 0 0;}
+  /* NEEDS, NOTES or TABLE chosen above: the four version lines decide nothing (30 Nov). */
+  .exp-double-mode.is-off{opacity:.35;}
+  .exp-double-mode.is-off .exp-strip-opt{cursor:default;pointer-events:none;}
   .exp-ver-section{margin-bottom:8px;}
   .exp-ver-section:last-child{margin-bottom:0;}
   .exp-ver-section:last-child{margin-bottom:0;}

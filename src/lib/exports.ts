@@ -210,6 +210,22 @@ export function buildStripPicker(
     }
   }
   container.innerHTML = html;
+  // WHICH VERSION ONLY MATTERS FOR A STRIP OF VERSIONS (30 Nov, Roman: "what
+  // happens if you select NEEDS there…?"). With NEEDS, NOTES or TABLE chosen the
+  // place beside the main frame holds that text, and the four lines below
+  // (tagged, starred, v1, last) decide nothing — so they go grey and cannot be
+  // pressed, and come back with ANGLE, SKETCH or REFS.
+  if (withDataStrips) {
+    const fourLines = container.parentElement?.querySelector<HTMLElement>('.exp-double-mode');
+    const judge = (): void => {
+      const chosen = (container.querySelector('input:checked') as HTMLInputElement | null)?.value || '';
+      const off = chosen.startsWith('__');
+      fourLines?.classList.toggle('is-off', off);
+      fourLines?.querySelectorAll('input').forEach((i) => { (i as HTMLInputElement).disabled = off; });
+    };
+    container.onchange = judge;
+    judge();
+  }
 }
 
 /** Get currently selected strip IDs from a strip picker */
@@ -553,7 +569,7 @@ function noteContent(fid: number): { text: string; table: TableData | null } {
 }
 
 /**
- * Which version "Main Frame + One Selected Strip Frame" prints beside the main
+ * Which version "Main Frame + One Selected Strip" prints beside the main
  * frame (30 Oct, Roman):
  *   v1      — the first version in the row, starred, tagged or not (default)
  *   last    — the last version in the row with a picture (v1, v2 … v9 → v9);

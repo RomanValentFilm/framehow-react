@@ -1,8 +1,8 @@
-// "MAIN FRAME + ONE SELECTED STRIP FRAME" (30 Oct, Roman). The export layout
+// "MAIN FRAME + ONE SELECTED STRIP" (30 Oct, Roman; the last word "FRAME" dropped 30 Nov). The export layout
 // that was called "Double Strip", in the PDF and the Keynote boxes:
 // THE ORDER AND THE WORDS SINCE 30 Nov (Roman): tagged on top —
 //   1. Main Frame + 1st Tagged Version
-//   2. Main Frame + 1st Starred Frame
+//   2. Main Frame + 1st Starred Version
 //   3. Main Frame + (v1) 1st Version              — still the one chosen to begin with
 //   4. Main Frame + last captured Version         — the last in the row with a picture
 // ("Main Frame + Active Frame" is gone.)
@@ -41,11 +41,29 @@ test('one selected strip frame: the four choices in order — tagged, starred, v
     say(`   ${pre} box: ${values.join(', ')}`);
     expect(values, `${pre}: the four choices in Roman's order, v1 the default`).toEqual(['tagged', 'starred', 'v1*', 'last']);
     const words = await d.page.locator(`input[name="${pre}DoubleMode"] + span`).allTextContents();
-    expect(words, `${pre}: the words`).toEqual(['Main Frame + 1st Tagged Version', 'Main Frame + 1st Starred Frame',
+    expect(words, `${pre}: the words`).toEqual(['Main Frame + 1st Tagged Version', 'Main Frame + 1st Starred Version',
       'Main Frame + (v1) 1st Version', 'Main Frame + last captured Version']);
   }
   const titles = await d.page.locator('.exp-opt-text strong').allTextContents();
-  expect(titles.filter((t) => t === 'Main Frame + One Selected Strip Frame').length, 'the title, in both boxes').toBe(2);
+  expect(titles.filter((t) => t === 'Main Frame + One Selected Strip (Frame Version)').length, 'the title, in both boxes').toBe(2);
+
+  // NEEDS, NOTES or TABLE beside the main frame: the four version lines decide
+  // nothing then — grey, not to be pressed; back with a strip of versions (30 Nov).
+  await d.page.evaluate(() => (window as never as { __fh_test: { openPdfExportBox(): Promise<void> } }).__fh_test.openPdfExportBox());
+  const choose = (value: string) => d.page.evaluate((v) => {
+    const r = document.querySelector(`#exportDoubleStripPicker input[value="${v}"]`) as HTMLInputElement;
+    r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+  const fourOff = () => d.page.evaluate(() =>
+    Array.from(document.querySelectorAll('input[name="exportDoubleMode"]')).map((i) => (i as HTMLInputElement).disabled));
+  expect(await fourOff(), 'a strip of versions is chosen to begin with: the four lines are live').toEqual([false, false, false, false]);
+  for (const data of ['__needs__', '__notes__', '__table__']) {
+    await choose(data);
+    expect(await fourOff(), `${data}: the four version lines are off`).toEqual([true, true, true, true]);
+  }
+  await choose('ver');
+  expect(await fourOff(), 'back on a strip of versions: live again').toEqual([false, false, false, false]);
+  await d.page.locator('#exportCancel').click();
   expect(titles.includes('Double Strip'), 'the old name "Double Strip" is gone').toBe(false);
 
   // Three pictures on shot 1's version strip: v1, v2, v3.

@@ -330,7 +330,7 @@ export function Modals() {
                   <rect x="22" y="46" width="18" height="10" rx="1" fill="#aaa" stroke="#666" strokeWidth="1.2" />
                 </svg>
                 <span className="exp-opt-text">
-                  <strong>Main Frame + One Selected Strip Frame</strong>
+                  <strong>Main Frame + One Selected Strip (Frame Version)</strong>
                 </span>
               </span>
             </label>
@@ -347,7 +347,7 @@ export function Modals() {
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="exportDoubleMode" value="starred" />
-                  <span>Main Frame + 1st Starred Frame</span>
+                  <span>Main Frame + 1st Starred Version</span>
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="exportDoubleMode" value="v1" defaultChecked />
@@ -539,7 +539,7 @@ export function Modals() {
                   <rect x="56" y="28" width="18" height="10" rx="1" fill="#aaa" stroke="#666" strokeWidth="1.2" />
                 </svg>
                 <span className="exp-opt-text">
-                  <strong>Main Frame + One Selected Strip Frame</strong>
+                  <strong>Main Frame + One Selected Strip (Frame Version)</strong>
                 </span>
               </span>
             </label>
@@ -556,7 +556,7 @@ export function Modals() {
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="pptxDoubleMode" value="starred" />
-                  <span>Main Frame + 1st Starred Frame</span>
+                  <span>Main Frame + 1st Starred Version</span>
                 </label>
                 <label className="exp-strip-opt">
                   <input type="radio" name="pptxDoubleMode" value="v1" defaultChecked />

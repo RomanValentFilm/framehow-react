@@ -794,6 +794,11 @@ v5.0.225 · #777 (10 Nov, night)
 
 - **One view of a shot with its versions: VERSIONS (30 Nov, Roman).** "M+2 and M+3 is too many views… keep only M+2 and call it differently." The M+2 button is now VERSIONS (his word; GALLERY was too close to LIBRARY). A storyboard no longer shows M+3, and anything that asks a storyboard for that view — also a project left in it by an older version — gets VERSIONS. A fitting keeps the same view as its LOOKS GALLERY. Test 85.
 
-## v5.0.347 · #899 (next)
+## v5.0.347 · #899 (dev, run 853, 30 Nov 14:15 — tests 53 and 85 green)
 
 - **Export, "Main Frame + One Selected Strip Frame": the four choices in Roman's order and words (30 Nov).** Main Frame + 1st Tagged Version · Main Frame + 1st Starred Frame · Main Frame + (v1) 1st Version · Main Frame + last captured Version — tagged on top; "Frame" dropped after "Version"; a clearer gap between the strip toggles above and these four. PDF and Keynote/PPTX alike. Which one is chosen to begin with is unchanged: (v1).
+
+## v5.0.348 · #900 (next)
+
+- **Export choice: "Main Frame + 1st Starred Version"** (Roman, 30 Nov: "not frame!") — it was "… Starred Frame". All four now end the same way: Tagged Version, Starred Version, (v1) 1st Version, last captured Version.
+- **The export option is called "Main Frame + One Selected Strip (Frame Version)"** (Roman's words, 30 Nov; was "… Strip Frame"), and **the four version lines go grey when NEEDS, NOTES or TABLE is chosen** — beside the main frame stands that text then, not a version, so tagged / starred / v1 / last decide nothing (Roman, 30 Nov: keep all six toggles). They come back with ANGLE, SKETCH or REFS. Test 53.

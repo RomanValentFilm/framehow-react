@@ -215,6 +215,8 @@ export interface TestDoor {
   /** 30 Oct: which version "Main Frame + One Selected Strip Frame" picks for
    *  shot i in each of its four modes (labels, or "none"). */
   doublePick(i: number, strip: string): { v1: string; last: string; starred: string; tagged: string };
+  /** Opens the PDF export box as Menu → Export → PDF does (30 Nov). */
+  openPdfExportBox(): Promise<void>;
   /** Star (1) or unstar (0) version vi of shot i's strip — the plain data, for tests. */
   setVersionStar(i: number, strip: string, vi: number, on: boolean): void;
   /** PART 9 (#515): restore points, delete and recover — the app's own functions. */
@@ -1375,6 +1377,7 @@ export function installTestDoor(): void {
       await saveSnapshot(snap);
       return n;
     },
+    async openPdfExportBox() { (await import('./exports')).openExportModal(); },
     doublePick(i, strip) {
       const f = state().frames[i];
       const lab = (m: string) => pickDoubleVersion(f.id, strip as StripType, m)?.label ?? 'none';
