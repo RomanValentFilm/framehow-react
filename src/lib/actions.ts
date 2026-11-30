@@ -27,7 +27,7 @@ import {
   relabelStripVersions,
   addNewStripVersion,
   autoNewStripVersionIfNeeded,
-  stripScrollId, firstVerLabel, flashNewFrame, followVersion, liveVersionFor } from './helpers';
+  stripScrollId, firstVerLabel, flashNewFrame, followVersion, versionRemoved, liveVersionFor } from './helpers';
 import { snapshotFrame } from './drawing';
 import { renderAll, renderMainFrame, renderVersionFrame } from './render';
 import { renderOverviewRow, renderGrid4Row, renderGrid3x2Card } from './overview';
@@ -683,9 +683,12 @@ export function handleAction(action: string, fid: number, div: HTMLElement, from
         const curIdx = allVers.indexOf(ver);
         if (curIdx >= 0) allVers.splice(curIdx, 1);
         if (allVers.length === 0) allVers.push({ id: 1, label: 'v1', type: 'empty', strokes: [], bgImage: null });
-        setStripActiveTab(fid, strip, Math.min(getStripActiveTab(fid, strip), allVers.length - 1));
+        // Both pointers — the strip's own and the cross-swiped main card's.
+        versionRemoved(fid, strip, curIdx >= 0 ? curIdx : getStripActiveTab(fid, strip));
         relabelStripVersions(fid, strip);
-        rerender();
+        // THE DELETION TRAVELS WHATEVER THE SCREEN DOES (30 Nov): a redraw that
+        // threw used to take the send down with it.
+        try { rerender(); } catch (e) { trace(`delete version: the redraw failed (${(e as Error)?.message ?? e}) — whole screen redrawn`); renderAll(); }
         if (s.currentViewMode === 'overview' || s.currentViewMode === 'grid4' || s.currentViewMode === 'grid3x2') {
           const row = document.querySelector(`#overviewScroll .overview-row[data-ofid="${fid}"]`) as HTMLElement | null;
           if (row) { s.currentViewMode === 'grid4' ? renderGrid4Row(row, fid) : renderOverviewRow(row, fid); }

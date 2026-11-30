@@ -4,12 +4,13 @@
 import { COLORS, state, useStore, bumpRenderTick } from '../store/state';
 import { openLoadPicturesSheet } from './loadPictures';
 import type { StripType } from '../store/state';
-import { drawToolbarHTML, starHTML, toggleStar, setVersionStars, getStripVersions, stripTabPrefix, stripScrollId, ensureStripVersions, getStripActiveTab, setStripActiveTab, addNewStripVersion, relabelStripVersions, revealActiveVersionTab, followVersion, liveVersionFor } from './helpers';
+import { drawToolbarHTML, starHTML, toggleStar, setVersionStars, getStripVersions, stripTabPrefix, stripScrollId, ensureStripVersions, getStripActiveTab, setStripActiveTab, versionRemoved, addNewStripVersion, relabelStripVersions, revealActiveVersionTab, followVersion, liveVersionFor } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing, snapshotFrame } from './drawing';
 import { resetToolbarState } from './view';
 import { stampChangedContent } from './changeStamps';
 import { trace } from './syncTrace';
 import { flushSyncNow, markFrameDirty } from './currentProject';
+import { recordTombstone } from './accountFlow';
 import { openCamera } from './camera';
 import { openTextModal, showVersionChoice } from './modals';
 import { stripTagHTML, handleStripTagClick } from './setups';
@@ -391,13 +392,15 @@ export function openFullscreen(
             }
             relabelStripVersions(fid, strip);
           } else {
-            // Delete
+            // Delete. The server is told (30 Nov — this door forgot, so the
+            // version came back with the next pull), and both pointers follow.
+            recordTombstone('version', ver.serverVersionId);
             snapshotFrame(fid, strip);
             const allVers = getStripVersions(fid, strip);
             const curIdx = allVers.indexOf(ver);
             if (curIdx >= 0) allVers.splice(curIdx, 1);
             if (allVers.length === 0) allVers.push({ id: 1, label: 'v1', type: 'empty', strokes: [], bgImage: null });
-            setStripActiveTab(fid, strip, Math.min(getStripActiveTab(fid, strip), allVers.length - 1));
+            versionRemoved(fid, strip, curIdx >= 0 ? curIdx : getStripActiveTab(fid, strip));
             relabelStripVersions(fid, strip);
           }
           bumpRenderTick();

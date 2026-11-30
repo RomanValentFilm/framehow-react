@@ -819,6 +819,31 @@ export function followVersion(fid: number, strip: StripType, newIdx: number): vo
   if (onShow) s.crossCompare[fid] = newIdx;
 }
 
+/**
+ * A VERSION IS GONE — BOTH POINTERS STAY ON SOMETHING REAL (30 November, Roman:
+ * "i cannot delete a version when in cross-swipe").
+ *
+ * DELETE took the version out of the list and moved only the strip's own
+ * pointer. The main card, cross-swiped to the LAST version, kept pointing one
+ * past the end; drawing it threw, so the screen stayed as it was and the
+ * deletion was not sent until some other change carried it. Call this right
+ * after the splice, with the place the version was taken from.
+ *   · a pointer behind the gap moves one down (it keeps showing the same version)
+ *   · a pointer on the gap shows what slid into it, or the new last one
+ */
+export function versionRemoved(fid: number, strip: StripType, removedIdx: number): void {
+  const last = Math.max(getStripVersions(fid, strip).length - 1, 0);
+  const fix = (p: number) => Math.max(0, Math.min(p > removedIdx ? p - 1 : p, last));
+  setStripActiveTab(fid, strip, fix(getStripActiveTab(fid, strip)));
+  const s = state();
+  const own = reg(strip).slice().crossCompare;
+  const onShow = (s.crossCompare[fid] ?? -1) >= 0 && ((s.crossCompareStrip[fid] || 'ver') as StripType) === strip;
+  if (onShow) s.crossCompare[fid] = fix(s.crossCompare[fid]);
+  // The strip's own cross pointer — the same object as the one above for
+  // VERSN in a fresh project, so it is only touched when it is another one.
+  if (own !== s.crossCompare && (own[fid] ?? -1) >= 0) own[fid] = fix(own[fid]);
+}
+
 export function getStripPrevFrameState(fid: number, strip: StripType): FrameSnapshot | null {
   return reg(strip).slice().prevFrameState[fid] || null;
 }

@@ -20,7 +20,7 @@ import { getVisibleFrames, createGroup, enterGroup, reorderFrameInGroup, saveGro
 import { newFrameId } from './ids';
 import { ensureStripVersions, getStripVersions, setFrameStripLabel, setStripActiveTab, stripScrollId, moveStripVersion } from './helpers';
 import { openFullscreen, closeFullscreen } from './fullscreen';
-import { setViewMode } from './view';
+import { setViewMode, navigateStrip } from './view';
 import { openSortEditView, closeSortMode, openOrderView, addNewOrder, toggleSortDropdown, addStoryFlowBreak, renameBreak, deleteSortOrder } from './sortOrder';
 import { toggleScribbleMode, attachScribbleOverlays } from './scribble';
 import { trace } from './syncTrace';
@@ -61,6 +61,21 @@ function needsCardOf(index: number): HTMLElement {
   if (!card) throw new Error(`shot ${index + 1} has no needs card on the page`);
   return card;
 }
+/** The hide/delete box: choose DELETE, press OK, answer Yes to "are you sure". */
+async function answerDeleteYes(): Promise<void> {
+  await new Promise((r) => setTimeout(r, 50));
+  const del = document.querySelector('#choiceContent [data-choice="delete"]') as HTMLElement | null;
+  if (!del || !document.getElementById('choiceOk3')) throw new Error('the hide/delete choice did not open');
+  del.click();
+  await new Promise((r) => setTimeout(r, 50));
+  (document.getElementById('choiceOk3') as HTMLElement | null)?.click();
+  await new Promise((r) => setTimeout(r, 150));
+  const yes = document.getElementById('confirmYes') as HTMLElement | null;
+  if (!yes || document.getElementById('confirmModal')?.classList.contains('hidden')) throw new Error('the "are you sure" question did not open');
+  yes.click();
+  await new Promise((r) => setTimeout(r, 150));
+}
+
 function stripCardOf(fid: number, index: number, strip: StripType): HTMLElement {
   const card = document.querySelector(`#${stripScrollId(strip)} .frame-card[data-vfid="${fid}"]`) as HTMLElement | null;
   if (!card) throw new Error(`shot ${index + 1} has no ${strip} card on the page`);
@@ -293,6 +308,17 @@ export interface TestDoor {
   hideVersion(index: number, strip: StripType, versionIndex: number): Promise<void>;
   /** Choose DELETE for a version, and answer Yes to "are you sure" (13 Oct). */
   deleteVersion(index: number, strip: StripType, versionIndex: number): Promise<void>;
+  /** Cross-swipe the MAIN card until it shows that VERSN version (30 Nov) — the
+   *  app's own function behind the swipe and the arrows; the simulator cannot
+   *  build a finger. Needs the MAIN view. */
+  crossShow(index: number, versionIndex: number): void;
+  /** Press the real HIDE button on the cross-swiped MAIN card, choose DELETE, say Yes. */
+  deleteOnMainCard(index: number): Promise<void>;
+  /** Open the big view WITH ITS BUTTONS (Load, DRAW, CAM, WRITE, Hide) — as
+   *  tapping a 3x2 card does. `openBigView` opens the draw-only one. */
+  openBigViewWithButtons(frameIndex: number, strip: StripType, versionIndex: number): void;
+  /** Press the real Hide button in the open big view, choose DELETE, say Yes. */
+  deleteInBigView(): Promise<void>;
   /** Move the version on show one place (#531) — the overview's ◀ ▶, the app's own path. */
   moveVersion(index: number, strip: StripType, versionIndex: number, dir: 'left' | 'right'): void;
   /** A project made here and NOT saved — the state the save reminder is for (10 Nov). */
@@ -1552,6 +1578,40 @@ export function installTestDoor(): void {
       if (!yes || document.getElementById('confirmModal')?.classList.contains('hidden')) throw new Error('the "are you sure" question did not open');
       yes.click();
       await new Promise((r) => setTimeout(r, 150));
+    },
+    crossShow(index, versionIndex) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      if (useStore.getState().currentViewMode !== 'main') throw new Error('crossShow needs the MAIN view');
+      for (let i = 0; i < 40; i++) {
+        const s = useStore.getState();
+        const cur = s.crossCompare[f.id] ?? -1;
+        const onVer = (s.crossCompareStrip[f.id] || 'ver') === 'ver';
+        if (cur === versionIndex && onVer) return;
+        navigateStrip(f.id, 'main', !onVer || cur > versionIndex ? 'left' : 'right');
+      }
+      throw new Error(`the main card of shot ${index + 1} never came to show version ${versionIndex + 1}`);
+    },
+    async deleteOnMainCard(index) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      const btn = document.querySelector(`#mainScroll .frame-card[data-mfid="${f.id}"] [data-cact="clear"]`) as HTMLElement | null;
+      if (!btn) throw new Error(`shot ${index + 1}'s main card shows no version — no HIDE button on it`);
+      btn.click();
+      await answerDeleteYes();
+    },
+    openBigViewWithButtons(frameIndex, strip, versionIndex) {
+      const f = useStore.getState().frames[frameIndex];
+      if (!f) throw new Error(`no frame at ${frameIndex}`);
+      ensureStripVersions(f.id, strip);
+      closeFullscreen();
+      openFullscreen(f.id, versionIndex, strip as never, undefined, true);
+    },
+    async deleteInBigView() {
+      const btn = document.querySelector('[data-fsutil="hide"]') as HTMLElement | null;
+      if (!btn) throw new Error('the big view is not open, or has no Hide button');
+      btn.click();
+      await answerDeleteYes();
     },
     async writeOnCard(index, strip, versionIndex, text) {
       const f = useStore.getState().frames[index];

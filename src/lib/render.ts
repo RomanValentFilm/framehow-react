@@ -487,7 +487,14 @@ export function renderMainFrame(div: HTMLElement, fid: number): void {
   div.style.background = '';
   div.style.borderColor = '';
   const mcid = `mcvs_${fid}`;
-  const compareIdx = s.crossCompare[fid] ?? -1;
+  // A POINTER PAST THE END (30 Nov): the version the card showed can go — a
+  // delete here, or one that arrives from the other device. The card then
+  // shows the last version there is, or the main picture when none is left.
+  let compareIdx = s.crossCompare[fid] ?? -1;
+  if (compareIdx >= 0) {
+    const n = getStripVersions(fid, (s.crossCompareStrip[fid] || 'ver') as StripType).length;
+    if (compareIdx > n - 1) { compareIdx = n - 1; s.crossCompare[fid] = compareIdx; }
+  }
   const isCompare = compareIdx >= 0 && s.currentViewMode === 'main';
 
   if (isCompare) {

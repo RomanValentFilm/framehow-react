@@ -1312,6 +1312,37 @@ export class Device {
         .__fh_test.hideVersion(i as number, st as string, v as number), [index, strip, versionIndex] as [number, string, number]);
   }
 
+  /** Cross-swipe the MAIN card to a VERSN version (the MAIN view must be on). */
+  async crossShow(index: number, versionIndex: number): Promise<void> {
+    say(`${this.name}: cross-swiping shot ${index + 1}'s main card to version ${versionIndex + 1}`);
+    await this.page.evaluate(([i, v]) =>
+      (window as never as { __fh_test: { crossShow(i: number, v: number): void } })
+        .__fh_test.crossShow(i as number, v as number), [index, versionIndex] as [number, number]);
+    await this.page.waitForTimeout(200);
+  }
+
+  async deleteOnMainCard(index: number): Promise<void> {
+    say(`${this.name}: HIDE on shot ${index + 1}'s cross-swiped main card → DELETE → Yes`);
+    await this.page.evaluate((i) =>
+      (window as never as { __fh_test: { deleteOnMainCard(i: number): Promise<void> } })
+        .__fh_test.deleteOnMainCard(i as number), index);
+  }
+
+  async openBigViewWithButtons(frameIndex: number, strip: string, versionIndex: number): Promise<void> {
+    say(`${this.name}: opening the big view with its buttons on shot ${frameIndex + 1} ${strip} version ${versionIndex + 1}`);
+    await this.page.evaluate(([i, s, v]) =>
+      (window as never as { __fh_test: { openBigViewWithButtons(i: number, s: string, v: number): void } })
+        .__fh_test.openBigViewWithButtons(i as number, s as string, v as number),
+      [frameIndex, strip, versionIndex] as [number, string, number]);
+    await this.page.waitForTimeout(400);
+  }
+
+  async deleteInBigView(): Promise<void> {
+    say(`${this.name}: Hide in the big view → DELETE → Yes`);
+    await this.page.evaluate(() =>
+      (window as never as { __fh_test: { deleteInBigView(): Promise<void> } }).__fh_test.deleteInBigView());
+  }
+
   async deleteVersion(index: number, strip: string, versionIndex: number): Promise<void> {
     say(`${this.name}: DELETING shot ${index + 1} ${strip} version ${versionIndex + 1}`);
     await this.page.evaluate(([i, st, v]) =>
