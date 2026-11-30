@@ -53,7 +53,12 @@ export function ViewBar() {
         </div>
         <div className="view-btns db-right">
           <button className="view-btn vb-off-btn" id="vbOffBtn" data-view="off" title="Back to columns" style={{display:'none'}}>CLOSE<svg width="10" height="10" viewBox="0 0 10 10" style={{flexShrink:0}}><path d="M2 1l6 4-6 4z" fill="#fff"/></svg></button>
-          <button className="view-btn" data-view="overview" title="Main + 2 Versions">M+2</button>
+          {/* ONE VIEW OF A SHOT WITH ITS VERSIONS (30 Nov, Roman: "M+2 and M+3 is too
+              many views… we should keep only M+2 and call it differently" — VERSIONS,
+              his word; not GALLERY, which sits too close to LIBRARY). M+3 stays in the
+              page for a FITTING, where it is the LOOKS GALLERY; a storyboard does not
+              show it (globals.css) and cannot be put into it (view.ts, render.ts). */}
+          <button className="view-btn" data-view="overview" title="A shot with two of its versions">VERSIONS</button>
           <button className="view-btn" data-view="grid4" title="Main + 3 Versions">M+3</button>
         </div>
       </div>

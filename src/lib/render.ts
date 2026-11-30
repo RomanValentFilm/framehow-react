@@ -60,6 +60,11 @@ export function renderAll(): void {
   // in behind it while its unsent work goes up (accountFlow, uploadUnsentCopies).
   // Nothing is drawn meanwhile — what is on the screen stays the open project.
   if ((window as any).__fh_screenHeld) return;
+  // A storyboard left in M+3 by an older version (a device save, a restore
+  // after an update) is shown in VERSIONS: the M+3 button is gone there (30 Nov).
+  if (state().currentViewMode === 'grid4' && state().projectType !== 'fitting') {
+    useStore.setState({ currentViewMode: 'overview' } as never);
+  }
   // SAY HOW LONG A REDRAW TAKES (#517). Roman: "a bit slower on the strip
   // buttons and NEEDS". A number instead of a feeling: one line whenever a
   // whole redraw takes longer than 100 ms, with who asked for it.

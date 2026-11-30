@@ -68,6 +68,9 @@
   html.fh-shell .cam-mode-btn{display:none !important;}
   /* A DESKTOP has one camera too, ours: no switch there either (24 Nov, Roman). */
   html.fh-desktop .cam-mode-btn{display:none !important;}
+  /* M+3 IS A FITTING'S VIEW ONLY (30 Nov, Roman): there it is the LOOKS GALLERY. A
+     storyboard has one such view, VERSIONS (the former M+2). */
+  body:not(.fitting-mode) .view-btn[data-view="grid4"]{display:none !important;}
   @media (max-width:430px) and (orientation:portrait){.vb-desktop-only{display:none;}}
   /* iPhone PORTRAIT gets 3×2VIEW and SORT BY back (#483). DETAIL used to be the
      only button in this bar and it did nothing here — pressing it returned

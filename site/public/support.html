@@ -25,7 +25,7 @@
 <h1>Framehow Support</h1>
 <div class="meta">Last updated: 24 November 2026</div>
 
-<p>Questions, problems or ideas? Write to <a href="mailto:info@framehow.com">info@framehow.com</a>. We answer as soon as we can.</p>
+<p>Questions, problems or ideas? Write to <a class="fh-mail" href="#">info (at) framehow (dot) com</a>. We answer as soon as we can.</p>
 
 <h2>Common questions</h2>
 
@@ -39,10 +39,19 @@
 <p>Open Menu → Open Project and press "Edit Projects". A deleted project is shown in grey for 7 days, with a "Recover" button.</p>
 
 <h3>Can I work without a connection?</h3>
-<p>Yes. Framehow keeps working without a connection. Your changes are saved on your device and sent by themselves as soon as you are online again. This uses your device's own storage, so keep a little space free.</p>
+<p>Yes. Framehow keeps working without a connection. Your changes are saved on your device and sent to the server as soon as you are online again. This uses your device's own storage, so keep some space free on your device.</p>
 
 <h3>How do I delete my account?</h3>
 <p>Menu → Account → Delete account. For 7 days it can be restored by logging in again.</p>
 
 <p class="other"><a href="/terms">Terms of Service</a> &nbsp;·&nbsp; <a href="/privacy">Privacy Policy</a></p>
+<script>
+/* THE ADDRESS IS PUT TOGETHER HERE, NOT WRITTEN IN THE PAGE (24 Nov, Roman:
+   "i will get tons of shit from some crawlers"). A person sees it and can
+   click it as before; a crawler reading the page's source finds no address. */
+(function () {
+  var a = ['info', 'framehow.com'].join(String.fromCharCode(64));
+  document.querySelectorAll('a.fh-mail').forEach(function (l) { l.textContent = a; l.href = 'mai' + 'lto:' + a; });
+})();
+</script>
 </body></html>

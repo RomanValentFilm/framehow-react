@@ -72,5 +72,9 @@
 	<string>Framehow lets you pick pictures from your library for your frames.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Framehow can save pictures to your Photos.</string>
+	<!-- EXPORT COMPLIANCE (24 Nov): Framehow uses only the ordinary https of the system, no
+	     encryption of its own. With this key Apple does not ask at every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

@@ -24,7 +24,7 @@
 
 <h2>1. Who Is Responsible</h2>
 <p>Framehow is operated by:</p>
-<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br>Email: <a href="mailto:info@framehow.com">info@framehow.com</a></address>
+<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br>Email: <a class="fh-mail" href="#">info (at) framehow (dot) com</a></address>
 <p>Tinge Films s.r.o. is the controller of personal data processed for Framehow's own purposes, such as managing accounts, communicating with users and operating and securing the Service.</p>
 <p>Where a user or organisation uploads personal data relating to other people into a Framehow project and determines why that information is being processed, Framehow may process that information on the user's or organisation's behalf.</p>
 
@@ -168,11 +168,11 @@
 <p>Framehow may send operational emails necessary to provide the Service, including welcome/account messages, password-reset emails, storage-related information, inactivity warnings, security or account notices, important changes to the Service, changes to legal terms, and Service-closure notices.</p>
 <p>Operational messages are separate from marketing communications.</p>
 <p>When creating an account you can tick an optional box, "Send me news and updates about Framehow." It is unticked by default. Framehow records when you ticked it.</p>
-<p>Framehow does not currently send newsletters. You can withdraw this consent at any time by writing to <a href="mailto:info@framehow.com">info@framehow.com</a>; an in-app switch will follow.</p>
+<p>Framehow does not currently send newsletters. You can withdraw this consent at any time by writing to <a class="fh-mail" href="#">info (at) framehow (dot) com</a>; an in-app switch will follow.</p>
 
 <h2>15. Your Rights</h2>
 <p>Subject to applicable law, you may have the right to access personal data concerning you, correct inaccurate data, request deletion, request restriction of processing, object to certain processing, receive certain information in a portable format, withdraw consent where processing is based on consent, and lodge a complaint with a competent data-protection authority.</p>
-<p>To make a request, contact <a href="mailto:info@framehow.com">info@framehow.com</a>.</p>
+<p>To make a request, contact <a class="fh-mail" href="#">info (at) framehow (dot) com</a>.</p>
 <p>We may need to verify your identity before fulfilling certain requests.</p>
 
 <h2>16. Children</h2>
@@ -190,6 +190,15 @@
 <p>For material changes, we will provide appropriate notice.</p>
 
 <h2>19. Contact</h2>
-<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br><a href="mailto:info@framehow.com">info@framehow.com</a></address>
+<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br><a class="fh-mail" href="#">info (at) framehow (dot) com</a></address>
 <p class="other">See also the <a href="/terms">Terms of Service</a>.</p>
+<script>
+/* THE ADDRESS IS PUT TOGETHER HERE, NOT WRITTEN IN THE PAGE (24 Nov, Roman:
+   "i will get tons of shit from some crawlers"). A person sees it and can
+   click it as before; a crawler reading the page's source finds no address. */
+(function () {
+  var a = ['info', 'framehow.com'].join(String.fromCharCode(64));
+  document.querySelectorAll('a.fh-mail').forEach(function (l) { l.textContent = a; l.href = 'mai' + 'lto:' + a; });
+})();
+</script>
 </body></html>

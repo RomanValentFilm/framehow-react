@@ -696,6 +696,9 @@ export function scrollAnchorTo(fid: string | number | null, quiet = false): void
 }
 
 export function setViewMode(mode: ViewMode, keepCompare?: boolean, forceAnchorFid?: string | null): void {
+  // A STORYBOARD HAS NO M+3 ANY MORE (30 Nov, Roman): whatever asks for it gets
+  // VERSIONS, the one view of a shot with its versions. A fitting keeps it.
+  if (mode === 'grid4' && state().projectType !== 'fitting') mode = 'overview';
   fhTrack('view_' + mode);
   const s = state();
   // SAY WHO MOVED THE VIEW (#346).

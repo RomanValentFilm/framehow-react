@@ -22,7 +22,16 @@
 <p>Company ID (IČO): 01574400<br>VAT ID: CZ01574400</p>
 
 <h2>Contact</h2>
-<p><a href="#" onclick="this.href='mail'+'to:'+'info'+'@'+'framehow.com';return true;">info@framehow.com</a></p>
+<p><a class="fh-mail" href="#">info (at) framehow (dot) com</a></p>
 
 <p><a href="/">← framehow.com</a></p>
+<script>
+/* THE ADDRESS IS PUT TOGETHER HERE, NOT WRITTEN IN THE PAGE (24 Nov, Roman:
+   "i will get tons of shit from some crawlers"). A person sees it and can
+   click it as before; a crawler reading the page's source finds no address. */
+(function () {
+  var a = ['info', 'framehow.com'].join(String.fromCharCode(64));
+  document.querySelectorAll('a.fh-mail').forEach(function (l) { l.textContent = a; l.href = 'mai' + 'lto:' + a; });
+})();
+</script>
 </body></html>

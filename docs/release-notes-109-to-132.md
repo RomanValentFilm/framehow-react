@@ -785,7 +785,11 @@ v5.0.225 · #777 (10 Nov, night)
 
 - **A desktop has one camera (24 Nov, Roman).** PHONE CAM opens the device's own camera; a desktop has none, there it was only a file picker, which LOAD is already. On a desktop (a device without touch) the FH CAM / PHONE CAM switch is no longer shown and CAM always opens our camera — also for someone who chose PHONE CAM there before. An iPad or iPhone in a browser keeps the switch and its choice; the App Store app had none already. Test 84. (The simulator's "desktop" stands in for a phone camera in many tests: its test door sets a key of its own for that; no button and no person ever does.)
 
-## v5.0.345 · #897 (next)
+## v5.0.345 · #897 (dev, run 851, 24 Nov 15:32 — 4 passed: tests 45 and 84. Runs 849 and 850 were red in test 84 itself: the project list lay over the page; then the test's stand-in for the browser's "no" was not taken by the simulator's Safari. The app was right both times.)
 
 - **A desktop whose browser gives no camera (24 Nov; every word agreed with Roman).** Pressing CAM there opened the Finder window without a word. Now a box: "FRAMEHOW DOES NOT HAVE PERMISSION TO REACH YOUR CAMERA — To allow it, click the icon at the left end of the address bar (two small sliders), allow the camera and then click the "TRY AGAIN" button." (Chrome; Safari: "open the menu Safari → Settings for <the site>"; other browsers: "in your browser's settings"), with TRY AGAIN and Cancel — or, when there is no camera to give, "FRAMEHOW FOUND NO CAMERA — This computer has no camera, or another program is using it." No "load a picture instead": he pressed CAM. Desktop only; phones and tablets keep what they had.
 - **The round arrow in the camera, on a desktop, only with more than one camera.** It switches front and back; with one camera it did nothing. Its place is kept. Test 84 covers the boxes.
+
+## v5.0.346 · #898 (next)
+
+- **One view of a shot with its versions: VERSIONS (30 Nov, Roman).** "M+2 and M+3 is too many views… keep only M+2 and call it differently." The M+2 button is now VERSIONS (his word; GALLERY was too close to LIBRARY). A storyboard no longer shows M+3, and anything that asks a storyboard for that view — also a project left in it by an older version — gets VERSIONS. A fitting keeps the same view as its LOOKS GALLERY. Test 85.

@@ -22,7 +22,7 @@
 <div class="meta">Last updated: 23 November 2026</div>
 <p>These Terms of Service (“Terms”) govern your use of Framehow.</p>
 <p>Framehow is operated by Tinge Films s.r.o., Mělnická 579/7, 150 00 Prague, Czech Republic, Company ID 01574400 (“Framehow”, “we”, “us”).</p>
-<p>Contact: <a href="mailto:info@framehow.com">info@framehow.com</a></p>
+<p>Contact: <a class="fh-mail" href="#">info (at) framehow (dot) com</a></p>
 <p>By creating an account or using Framehow, you agree to these Terms.</p>
 
 <h2>1. Framehow</h2>
@@ -165,6 +165,15 @@
 <p>For business users, disputes will be subject to the competent courts of the Czech Republic to the extent permitted by law.</p>
 
 <h2>22. Contact</h2>
-<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br><a href="mailto:info@framehow.com">info@framehow.com</a></address>
+<address>Tinge Films s.r.o.<br>Mělnická 579/7<br>150 00 Prague<br>Czech Republic<br>Company ID: 01574400<br><a class="fh-mail" href="#">info (at) framehow (dot) com</a></address>
 <p class="other">See also the <a href="/privacy">Privacy Policy</a>.</p>
+<script>
+/* THE ADDRESS IS PUT TOGETHER HERE, NOT WRITTEN IN THE PAGE (24 Nov, Roman:
+   "i will get tons of shit from some crawlers"). A person sees it and can
+   click it as before; a crawler reading the page's source finds no address. */
+(function () {
+  var a = ['info', 'framehow.com'].join(String.fromCharCode(64));
+  document.querySelectorAll('a.fh-mail').forEach(function (l) { l.textContent = a; l.href = 'mai' + 'lto:' + a; });
+})();
+</script>
 </body></html>
