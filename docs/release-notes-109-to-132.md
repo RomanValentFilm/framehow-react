@@ -838,12 +838,15 @@ What went live with it, since v5.0.343 (24 Nov):
 - The turn icon above the 3×2 note, iPad and iPhone.
 - A PDF still in iCloud: a box that says so. Feature counting for the analytics pages.
 
-## v5.0.355 · #907 (next)
+## v5.0.355 · #907 — ON DEV (run 864, 3 Dec 12:55, "Dev is up"; tests 31 + 87 green; server run 863 "Server is up" 12:52). Roman looked on dev: "all good".
 
-In the files, 3 Dec (not yet on dev):
+What is in it:
 - FITTING IS NOT PART OF FRAMEHOW (Roman, 3 Dec; it becomes its own app later). One switch, src/lib/fittingSwitch.ts, off for everybody: the start box has no FITTING button (9x16 alone, centred); the project list does not show a fitting project nor a device copy of one. Nothing is deleted, accounts untouched, the Fitting code stays asleep. NEEDS THE SERVER: GET /projects now carries each project's `kind` (read from its metadata). NOT closed on purpose: a device that already has a fitting open keeps showing it until another project is opened (the start path was left alone this close to submission).
 - "Costume & Make-up Dept." is no longer offered as a profession (Create account, Account settings); whoever has it keeps it.
 - Create account and Account settings: "PLAN: Free during launch. Includes 500 MB of storage."
 - Account settings show the storage in use: "Storage 280 of 500 MB · 56 %" and a thin bar under it, red from 80 %.
 - The web app's icon is the new app icon (public/icons, maskable one for Android's round cut).
 - Tests: new 87 "no fitting in Framehow"; 31 "storage" also looks at Account settings.
+
+## v5.0.356 · #908 (next)
+FULL RUN 865 (3 Dec 13:13–14:38, on these files): 199 passed, 6 skipped (the known fixme tests), 1 FAILED — "a random day", seed 206776. Read: a rightful question, not a fault of the app and nothing of 3 Dec's changes (no sync code was touched). Both devices online; the desktop added a break to "ORDER 1 tablet" at step 13 and kept working, its save not yet out when the tablet added its own break 5 s later (step 15) — neither had seen the other's, so the server asked, as #509 says it must. The test only allowed that when a device was "away". Test corrected (unseen = apart, online too); to be replayed with FH_SEED=206776 before live — same way as run 665/666.

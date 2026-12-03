@@ -121,8 +121,25 @@ test('a random day', async ({ browser }) => {
       case 'break': {
         const s = await who.read();
         if (s.orders.length === 0) { await who.newSortOrder(`ORDER ${++orders} ${name}`); }
+        // UNSEEN IS APART, ONLINE TOO (run 865, seed 206776). Both devices were
+        // online: the desktop added a break at step 13 and went on working, so
+        // its save had not gone out yet when the tablet added its own break to
+        // the same order at step 15, five seconds later. Neither had seen the
+        // other's change — exactly when the server's rule is to ASK (#509) — and
+        // the step was called a fault because nobody was "away". So: when the two
+        // hold different states of this order at the moment it is changed, it
+        // counts as changed apart by both.
+        const mine0 = (await who.read()).orders[0];
+        const theirs0 = mine0 ? (await other.read()).orders.find((x) => x.id === mine0.id) : undefined;
+        const unseen = !!mine0 && !!theirs0 && !(mine0.frames.join(',') === theirs0.frames.join(',')
+          && JSON.stringify(mine0.breaks) === JSON.stringify(theirs0.breaks) && mine0.name === theirs0.name);
         await who.addBreak(0, Math.min(2, before.frames), `BREAK ${step}`);
-        noteOrderTouch(name, [(await who.read()).orders[0]?.id ?? '?']);
+        const touched = (await who.read()).orders[0]?.id ?? '?';
+        noteOrderTouch(name, [touched]);
+        if (unseen) {
+          say(`   (the two held different states of this order when ${name} changed it — a decision would be right)`);
+          touchedApart.desktop.add(touched); touchedApart.tablet.add(touched);
+        }
         break;
       }
       case 'setup': {
