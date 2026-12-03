@@ -70,13 +70,17 @@ projects.get("/", async (c) => {
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const result = await c.env.DB
     .prepare(
-      `SELECT id, name, created_at, updated_at, deleted_at
+      // THE KIND TRAVELS WITH THE LIST (3 Dec): Framehow does not show fitting
+      // projects, the Fitting app will show only those. Read out of the
+      // project's own record; a record that is not readable has no kind.
+      `SELECT id, name, created_at, updated_at, deleted_at,
+              CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.projectType') END AS kind
          FROM projects
         WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at > ?)
         ORDER BY updated_at DESC`,
     )
     .bind(me.id, cutoff)
-    .all<{ id: string; name: string; created_at: number; updated_at: number; deleted_at: number | null }>();
+    .all<{ id: string; name: string; created_at: number; updated_at: number; deleted_at: number | null; kind: string | null }>();
   // The account's storage figure travels with the list (#533): the OPEN modal
   // shows it at the bottom, so it must be right even when nothing was pushed.
   const storage = await storageFigure(c.env.DB, c.env, me.id, c.req.header(STORAGE_HEADER), !!me.email_verified);

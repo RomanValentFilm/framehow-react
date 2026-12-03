@@ -100,6 +100,7 @@ import { closeSortMode, refreshOpenSortView, removeFrameFromSortOrders } from '.
 import { resetStoryboardState, state, useStore, bumpRenderTick, freshNeedDefinitions, DEFAULT_STRIP_DEFS, migrateNeedDefinitions, createDefaultExportMeta, blankNeeds, blankNote } from '../store/state';
 import type { Frame, Stroke, Version, FrameNeedState, FrameNoteState, NeedDefinitions, BracketNodeData, ProjectType } from '../store/state';
 import { clearRectsForProject } from './pdfAdjust';
+import { fittingEnabled } from './fittingSwitch';
 import { noteStorage, storageLineText, storageIsHigh, storageFigure as lastStorageFigure, confirmHintText } from './storageMeter';
 
 // ---------------------------------------------------------------------------
@@ -621,6 +622,9 @@ export interface CloudProject {
   created_at: number;
   updated_at: number;
   deleted_at: number | null;
+  /** 'landscape' | 'portrait' | 'fitting', as the project's own record says it
+   *  (the list carries it since 3 Dec; absent from an older server or an old cache). */
+  kind?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -1267,9 +1271,18 @@ export async function openProjectList(startInEdit = false): Promise<void> {
         archived = allLocal.filter((r) => isArchived(r) && !isDeletedCopy(r));
         deletedCopies = allLocal.filter((r) => isDeletedCopy(r));
         const res = await api.get<{ projects: CloudProject[]; storage?: { used: number; limit: number } }>('/projects', getToken());
-        projects = res.projects;
+        // A FITTING IS NOT SHOWN IN FRAMEHOW'S LIST (Roman, 3 Dec) — neither its
+        // row nor a copy of it on this device. Nothing is deleted: it stays on
+        // the server, and a copy still goes up by itself as any copy does.
+        const fittings = fittingEnabled() ? new Set<string>() : new Set(res.projects.filter((p) => p.kind === 'fitting').map((p) => p.id));
+        if (fittings.size > 0) {
+          trace(`project list: ${fittings.size} fitting project(s) not shown — Fitting is not part of Framehow`);
+          const shown = (r: PendingMeta): boolean => !r.projectId || !fittings.has(r.projectId);
+          deviceOnly = deviceOnly.filter(shown); archived = archived.filter(shown); deletedCopies = deletedCopies.filter(shown);
+        }
+        projects = res.projects.filter((p) => !fittings.has(p.id));
         noteStorage(res.storage);
-        void saveProjectListCache(projects);   // so the list is not empty offline
+        void saveProjectListCache(res.projects);   // so the list is not empty offline
         // Opened from STORAGE FULL: straight into Edit Projects, DELETE NOW showing.
         if (startInEdit) { editMode = true; setEditModeUI(true); }
         renderList();
@@ -2552,6 +2565,28 @@ async function uploadUnsentCopies(reason: 'start' | 'reconnect'): Promise<void> 
 // Account settings + change password
 // ---------------------------------------------------------------------------
 
+/** THE STORAGE IN USE, IN ACCOUNT SETTINGS (Roman, 3 Dec): the words of the
+ *  OPEN PROJECT box and a thin bar under them. Drawn when the box opens and
+ *  again whenever the server says a new figure; nothing is shown until it has. */
+function drawSettingsStorage(): void {
+  const box = document.getElementById('settingsStorage');
+  if (!box) return;
+  const f = lastStorageFigure();
+  if (!f) { box.style.display = 'none'; return; }
+  const high = storageIsHigh(f);
+  const text = document.getElementById('settingsStorageText');
+  const fill = document.getElementById('settingsStorageFill');
+  const hint = document.getElementById('settingsStorageHint');
+  if (text) { text.textContent = storageLineText(f); text.classList.toggle('high', high); }
+  if (fill) {
+    const pct = f.limit > 0 ? Math.max(0, Math.min(100, (f.used / f.limit) * 100)) : 0;
+    fill.style.width = `${pct}%`; fill.classList.toggle('high', high);
+  }
+  if (hint) hint.textContent = confirmHintText(f);
+  box.style.display = '';
+}
+if (typeof window !== 'undefined') window.addEventListener('fh:storage', () => drawSettingsStorage());
+
 export async function openAccountSettings(): Promise<void> {
   if (!isLoggedIn()) {
     await openLoginThenContinue();
@@ -2565,10 +2600,19 @@ export async function openAccountSettings(): Promise<void> {
   const successEl = el('settingsSuccess');
 
   nameInput.value = me.name;
+  // "Costume & Make-up Dept." is no longer offered (Roman, 3 Dec: Fitting is
+  // not part of Framehow). Whoever chose it before keeps it, so the box does
+  // not come up empty and a Save does not quietly take it away.
+  profSelect.querySelector('option[value="costume_makeup"]')?.remove();
+  if (me.profession === 'costume_makeup') {
+    const o = document.createElement('option'); o.value = 'costume_makeup'; o.textContent = 'Costume & Make-up Dept.';
+    profSelect.appendChild(o);
+  }
   profSelect.value = me.profession ?? '';
   emailEl.textContent = me.email + (me.email_verified ? '' : '  (unverified)');
   errorEl.textContent = '';
   successEl.textContent = '';
+  drawSettingsStorage();
   show('accountSettingsModal');
   focusFirstInput('accountSettingsModal');
 

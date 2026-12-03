@@ -2028,3 +2028,12 @@ body .canvas-hint.main-hint span{font-size:10px;text-align:center;line-height:1.
 .account-plan{margin:2px 0 14px;}
 .account-plan-name{font-size:13px;font-weight:700;color:#fff;letter-spacing:.02em;}
 .account-plan-note{font-size:12px;color:#aaa;line-height:1.45;margin-top:3px;}
+/* The storage in use, under the plan in Account settings (Roman, 3 Dec). */
+.account-storage{margin-top:10px;}
+.account-storage-text{font-size:12px;color:#aaa;line-height:1.45;}
+.account-storage-text.high{color:#d52632;font-weight:600;}
+.account-storage-bar{height:3px;border-radius:2px;background:#4a4a4a;margin-top:5px;overflow:hidden;}
+.account-storage-fill{height:100%;width:0;border-radius:2px;background:#aaa;}
+.account-storage-fill.high{background:#d52632;}
+.account-storage-hint{font-size:11px;color:#888;margin-top:4px;}
+.account-storage-hint:empty{display:none;}

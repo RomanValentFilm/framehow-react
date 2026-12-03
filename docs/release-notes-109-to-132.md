@@ -826,4 +826,24 @@ v5.0.225 · #777 (10 Nov, night)
 
 - **The turn icon also on the upright iPhone's 3×2 note** (Roman, 30 Nov: "put that same rotate icon also in vertical iphone when pressing 3x2 over the text"). The rule that hid it on phones is gone; same icon, same words.
 
-## v5.0.354 · #906 (next)
+## v5.0.354 · #906 — LIVE (run 862, 1 Dec 11:16, "Dev AND LIVE are up"; full run 861 before it: 199 passed, 6 skipped = the known fixme tests, 0 failed)
+
+What went live with it, since v5.0.343 (24 Nov):
+- A desktop has one camera, FH CAM; no camera switch; a box with TRY AGAIN / Cancel when the browser gives no camera.
+- VERSIONS (the former M+2) is the one view of a shot with its versions; M+3 stays for fittings only, as LOOKS GALLERY.
+- Export box: "Main Frame + One Selected Strip (Frame Version)", four choices in the new order and words; greyed for NEEDS / NOTES / TABLE.
+- ONE LAYOUT ON EVERY PHONE: the same picture whether Display Zoom is on or off.
+- A version can be deleted while the main card is cross-swiped to it; Delete in the big view tells the server.
+- No VERSIONS button on a lying iPhone in storyboards.
+- The turn icon above the 3×2 note, iPad and iPhone.
+- A PDF still in iCloud: a box that says so. Feature counting for the analytics pages.
+
+## v5.0.355 · #907 (next)
+
+In the files, 3 Dec (not yet on dev):
+- FITTING IS NOT PART OF FRAMEHOW (Roman, 3 Dec; it becomes its own app later). One switch, src/lib/fittingSwitch.ts, off for everybody: the start box has no FITTING button (9x16 alone, centred); the project list does not show a fitting project nor a device copy of one. Nothing is deleted, accounts untouched, the Fitting code stays asleep. NEEDS THE SERVER: GET /projects now carries each project's `kind` (read from its metadata). NOT closed on purpose: a device that already has a fitting open keeps showing it until another project is opened (the start path was left alone this close to submission).
+- "Costume & Make-up Dept." is no longer offered as a profession (Create account, Account settings); whoever has it keeps it.
+- Create account and Account settings: "PLAN: Free during launch. Includes 500 MB of storage."
+- Account settings show the storage in use: "Storage 280 of 500 MB · 56 %" and a thin bar under it, red from 80 %.
+- The web app's icon is the new app icon (public/icons, maskable one for Android's round cut).
+- Tests: new 87 "no fitting in Framehow"; 31 "storage" also looks at Account settings.

@@ -266,6 +266,8 @@ export interface TestDoor {
   previewStoreWorks(): Promise<boolean>;
   /** Open the project list (the OPEN button) — resolves when it closes (#533). */
   openProjectList(): Promise<void>;
+  /** The start box (Load PDF / Images / 16×9 / 9x16 / Open Project), as Menu → New Project shows it; a choice does nothing here. */
+  openStartBox(): void;
   /** Open the account settings box (22 Sept). */
   openAccountSettings(): Promise<void>;
   /** Open the forgot-password box, exactly as the link in the sign-in box
@@ -1391,6 +1393,7 @@ export function installTestDoor(): void {
       return !!back;
     },
     openProjectList() { return openProjectList(); },
+    openStartBox() { void import('./modals').then(({ showNewProjectModal }) => showNewProjectModal(() => { /* looked at only */ })); },
     openAccountSettings() { return openAccountSettings(); },
     openForgotBox() { void openForgotModal(''); },
     openAccountBox() { void openAccountModal('signup'); },

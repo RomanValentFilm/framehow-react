@@ -1,0 +1,69 @@
+FRAMEHOW — APP STORE TEXTS, FINAL (agreed with Roman, 1 December 2026)
+The editable master is the doc "Framehow App Store texts". This file is a saved copy.
+Subtitle (already saved in App Store Connect): Storyboard / Recce / Shoot
+
+
+=== PROMOTIONAL TEXT (169 of 170) ===
+
+Import storyboards & shoot your camera angles directly into the shots they belong to. Draw, annotate, add references. Rearrange & share with crew. Syncs between devices.
+
+
+=== DESCRIPTION (3616 of 4000) ===
+
+YOUR STORYBOARD - EDITABLE.
+SHOOT CAMERA ANGLES FOR EACH SHOT.
+
+Framehow is a place to mentally put together your shoot during prep & recce and lets you keep an overview of your project on set.
+
+SYNCHRONISATION
+It syncs instantly across your tablet, desktop, and phone.
+
+WORKFLOW
+Framehow automatically extracts frames from your storyboard, loads images, or you can start drawing your story from scratch. Shoot your camera angles connected to each of the storyboard frames on the recce, draw camera & actor positions, location floor plans, load references. Rearrange your story flow, tag shots by scenes, select frames for cutdowns, or sort the shooting order for scheduling. Export for the crew to understand your vision. Arrive prepared on set and have all the necessary info with you on the shoot.
+
+EXTRACT storyboard pictures from PDF
+Framehow automatically extracts frames from PDFs, including frame numbers and text descriptions. You can manually adjust the results if needed.
+
+3x2 PICTURE VIEW to see your storyboard
+Rearrange picture order, change frame numbers, edit text descriptions, or choose features that fit your workflow.
+
+ON RECCE and in PREP
+Use the tablet's / phone's CAMERA to find shooting angles for each frame during a location scout. DRAW directly into the pictures to explain how you want actors/props positioned in a frame, add arrows for camera moves, and create sketches for staging. WRITE either directly into each shot, or NOTE separate memos. Express your vision.
+
+SCRIBBLE all over
+Used to scribbling all over your PDF? Go ahead — even though in FRAMEHOW each frame is editable on its own.
+
+STORY FLOW
+Want to change the story? Simply drag & drop a frame to a new position. Add BREAKS between scenes, or where the location changes.
+
+CAMERA ANGLES
+Shoot multiple SHOOTING ANGLES for each frame on the recce and decide which to use later. Select the ASPECT RATIO for the camera.
+
+SWIPE
+Swipe through your SHOOTING ANGLES directly in your storyboard. Or view them in a side-by-side VERSIONS VIEW. Use RATINGS to let others understand your preferences.
+
+SETUPS, visually differentiating your shots:
+Assign colourful SETUPS to multiple storyboard frames at once, so you know where you want to shoot a particular group of shots, tag shots by location, camera position, gear, or your own categories, and link references only to specific shots.
+
+REFERENCES
+Just drop in the pictures you want to find instantly — moods, props, or post-production ideas. Connect them only to the shots they concern.
+
+Each frame has its NEEDS
+Mark frames by shooting day, unit, location, shooting direction, talent names, gear, post-production process… Rename each category to fit what your shoot needs.
+
+SORT frames into SHOOTING ORDERS, make SCHEDULES.
+Shots can be automatically sorted by the categories into shooting orders. Select the shot continuity for DAY 2, or build the schedule around an actor’s availability. You decide the criteria the shots are ordered by. SORT AUTOMATICALLY, adjust MANUALLY.
+
+GROUP your frames into CUTDOWNS, SCENES, or LOCATIONS.
+Make groups of frames that belong to another edit, a different scene, or a location. View only frames from selected groups, arrange shooting orders for 2nd Unit, or show the editor which shots belong in a particular edit.
+
+NOTES and CELL TABLES for SCRIPT & CONTINUITY
+Create customisable cells and notes associated with each take.
+
+EXPORT and SHARE… PDFs, presentations (Keynote, PowerPoint), single IMAGES.
+Create boards with all the info needed for the shoot, share camera angles with crew members, or send sketches and references for the shots.
+
+
+=== KEYWORDS (100 of 100) ===
+
+shot,list,film,director,assistant,scout,location,camera,shooting,angle,floor,plan,schedule,dop,1stAD

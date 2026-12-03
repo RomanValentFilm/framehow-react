@@ -228,6 +228,21 @@ test('storage: the figure, the 80/90/95 % notices, full, DELETE NOW, and the wai
   await desktop.page.locator('#projectListClose').click();   // leaves Edit mode
   await desktop.page.locator('#projectListClose').click();   // closes
   await expect(desktop.page.locator('#projectListModal')).toBeHidden({ timeout: 10_000 });
+
+  // ── ACCOUNT SETTINGS SHOW THE STORAGE TOO (3 Dec, Roman) ────────────────
+  // The same words as the OPEN PROJECT box, a thin bar under them, red while high.
+  say('desktop: Account settings carry the storage line and its bar');
+  await desktop.page.evaluate(() => { void (window as never as { __fh_test: { openAccountSettings(): Promise<void> } }).__fh_test.openAccountSettings(); });
+  await expect(desktop.page.locator('#accountSettingsModal')).toBeVisible({ timeout: 10_000 });
+  await expect(desktop.page.locator('#settingsStorageText'), 'the figure is said').toHaveText(/^Storage [\d.]+ of [\d.]+ MB · \d+ %$/, { timeout: 10_000 });
+  const fillShare = await desktop.page.evaluate(() => {
+    const bar = document.querySelector('#settingsStorage .account-storage-bar') as HTMLElement; const fill = document.getElementById('settingsStorageFill') as HTMLElement;
+    return bar.getBoundingClientRect().width > 0 ? fill.getBoundingClientRect().width / bar.getBoundingClientRect().width : -1;
+  });
+  expect(fillShare, 'the bar is filled as far as the storage is').toBeGreaterThan(0.5);
+  await expect(desktop.page.locator('#accountSettingsModal .account-plan-name')).toHaveText('PLAN: Free during launch. Includes 500 MB of storage.');
+  await desktop.page.locator('#settingsClose').click();
+  await expect(desktop.page.locator('#accountSettingsModal')).toBeHidden({ timeout: 10_000 });
   await desktop.page.evaluate(() => (window as never as { __fh_test: { renameOpenProject(n: string): void } }).__fh_test.renameOpenProject('BIG'));
 
   // ── DELETE NOW ──────────────────────────────────────────────────────────

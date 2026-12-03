@@ -2,6 +2,7 @@
 // (matching IDs preserved from the original).
 
 import { COLORS } from '../store/state';
+import { fittingEnabled } from './fittingSwitch';
 
 export type NewProjectChoice = 'pdf' | 'images' | 'scratch' | 'portrait' | 'fitting' | 'open' | 'cancel';
 
@@ -53,7 +54,7 @@ export function showNewProjectModal(onChoice: (choice: NewProjectChoice) => void
       <button data-choice="scratch" class="np-btn" style="${btnBase}${accentBg}">16×9 Start from Scratch</button>
       <div style="display:flex;flex-direction:row;gap:12px;align-items:center;justify-content:center;">
         <button data-choice="portrait" class="np-btn" style="${tallBtn}font-size:15px;">9x16</button>
-        <button data-choice="fitting" class="np-btn" style="${tallBtn}font-size:11px;letter-spacing:0.2px;">FITTING</button>
+        ${fittingEnabled() ? `<button data-choice="fitting" class="np-btn" style="${tallBtn}font-size:11px;letter-spacing:0.2px;">FITTING</button>` : '' /* no door into Fitting (Roman, 3 Dec): 9x16 stands alone, centred */}
       </div>
       <button data-choice="open" class="np-btn" style="${btnBase}${accentBg}">Open Project</button>
       <button data-choice="cancel" class="np-btn" style="

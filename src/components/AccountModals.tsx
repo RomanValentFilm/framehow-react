@@ -82,7 +82,6 @@ export function AccountModals() {
               <option value="location_manager">Location Manager</option>
               <option disabled style={{ color: '#666' }}>─</option>
               <option value="production_designer">Production Designer / Art Dept.</option>
-              <option value="costume_makeup">Costume &amp; Make-up Dept.</option>
               <option disabled style={{ color: '#666' }}>─</option>
               <option value="post_production">Post-Production</option>
             </select>
@@ -118,7 +117,7 @@ export function AccountModals() {
               Shown when creating an account and in Account settings — not on
               Log in, where the account exists already. */}
           <div className="account-plan" id="accountRowPlan">
-            <div className="account-plan-name">PLAN: Free during launch.</div>
+            <div className="account-plan-name">PLAN: Free during launch. Includes 500 MB of storage.</div>
             <div className="account-plan-note">Framehow is currently free to use. Pricing may be introduced later.</div>
           </div>
 
@@ -296,7 +295,6 @@ export function AccountModals() {
               <option value="location_manager">Location Manager</option>
               <option disabled style={{ color: '#666' }}>─</option>
               <option value="production_designer">Production Designer / Art Dept.</option>
-              <option value="costume_makeup">Costume &amp; Make-up Dept.</option>
               <option disabled style={{ color: '#666' }}>─</option>
               <option value="post_production">Post-Production</option>
             </select>
@@ -311,8 +309,17 @@ export function AccountModals() {
               Shown when creating an account and in Account settings — not on
               Log in, where the account exists already. */}
           <div className="account-plan">
-            <div className="account-plan-name">PLAN: Free during launch.</div>
+            <div className="account-plan-name">PLAN: Free during launch. Includes 500 MB of storage.</div>
             <div className="account-plan-note">Framehow is currently free to use. Pricing may be introduced later.</div>
+            {/* THE STORAGE IN USE, IN ACCOUNT SETTINGS TOO (Roman, 3 Dec): the same
+                words as in the OPEN PROJECT box, and a thin bar under them that
+                fills as the storage does — grey below 80 %, red from 80 %. Hidden
+                until the server has said a figure. */}
+            <div className="account-storage" id="settingsStorage" style={{display:'none'}}>
+              <div className="account-storage-text" id="settingsStorageText" />
+              <div className="account-storage-bar"><div className="account-storage-fill" id="settingsStorageFill" /></div>
+              <div className="account-storage-hint" id="settingsStorageHint" />
+            </div>
           </div>
 
           <div className="account-error" id="settingsError" />
