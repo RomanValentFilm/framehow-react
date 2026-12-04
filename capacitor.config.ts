@@ -10,7 +10,9 @@ const config: CapacitorConfig = {
   appName: 'Framehow',
   webDir: 'dist/app',
   server: {
-    url: 'https://dev.framehow-react.pages.dev/app/',
+    // THE LIVE APP (3 Dec, item 20 — before the App Store build): was the dev address
+    // https://dev.framehow-react.pages.dev/app/ ; put that back only for a test build.
+    url: 'https://framehow.com/app/',
     cleartext: false,
   },
   plugins: {
@@ -30,6 +32,10 @@ const config: CapacitorConfig = {
     // clock (Roman, 4 Nov).
     contentInset: 'never',
     backgroundColor: '#202020',
+    // OFFLINE START (4 Dec): the page's service worker runs in the web view only for
+    // the addresses in Info.plist's WKAppBoundDomains (framehow.com, localhost); this
+    // switch belongs to it. Side effect: the web view itself goes nowhere else.
+    limitsNavigationsToAppBoundDomains: true,
   },
 };
 

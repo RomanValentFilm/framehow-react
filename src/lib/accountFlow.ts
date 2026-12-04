@@ -21,7 +21,7 @@ import {
   setUser,
   type SessionUser,
 } from './session';
-import {
+import { sendWhatTheStartOwes,
   clearCurrentProject,
   getCurrentProject,
   isDirty,
@@ -8702,6 +8702,10 @@ export async function bootstrapAccountSystem(): Promise<void> {
       // so the initial pull attempt bailed. Delay slightly so the UI settles
       // before we start network requests + image loading.
       if (snap.projectId && isLoggedIn()) {
+        // WHAT THIS DEVICE STILL OWES THE SERVER GOES UP FIRST, AT ONCE (4 Dec):
+        // work made offline, the app closed, opened again with signal — it used
+        // to wait for the 40-second tick. See sendWhatTheStartOwes.
+        void sendWhatTheStartOwes();
         setTimeout(() => void tryPullFromCloud(), 1_500);
       }
     }

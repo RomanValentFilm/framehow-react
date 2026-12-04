@@ -848,5 +848,14 @@ What is in it:
 - The web app's icon is the new app icon (public/icons, maskable one for Android's round cut).
 - Tests: new 87 "no fitting in Framehow"; 31 "storage" also looks at Account settings.
 
-## v5.0.356 · #908 (next)
+## v5.0.356 · #908 — LIVE (run 866, 3 Dec 14:55, "Dev AND LIVE are up"). Same code as v5.0.355 (only the number). Full run 865 before it: 199 passed, 6 known skips, 1 red = "a random day" seed 206776, the test's allowance; replayed with the corrected test in run 866: green, and the log says "the two held different states of this order when tablet changed it — a decision would be right".
+
+What went live with it, since v5.0.354 (1 Dec): Fitting is not part of Framehow (no FITTING button, fitting projects not listed, nothing deleted; server run 863) · "Costume & Make-up Dept." no longer offered · "PLAN: Free during launch. Includes 500 MB of storage." · Account settings show the storage in use with a thin bar · the web app's icon is the new app icon.
 FULL RUN 865 (3 Dec 13:13–14:38, on these files): 199 passed, 6 skipped (the known fixme tests), 1 FAILED — "a random day", seed 206776. Read: a rightful question, not a fault of the app and nothing of 3 Dec's changes (no sync code was touched). Both devices online; the desktop added a break to "ORDER 1 tablet" at step 13 and kept working, its save not yet out when the tablet added its own break 5 s later (step 15) — neither had seen the other's, so the server asked, as #509 says it must. The test only allowed that when a device was "away". Test corrected (unseen = apart, online too); to be replayed with FH_SEED=206776 before live — same way as run 665/666.
+
+## v5.0.357 · #909 (next)
+
+In the files, 4 Dec (not yet on dev):
+- UNSENT WORK GOES UP WHEN THE APP IS OPENED AGAIN (Roman's iPhone, 13:23–13:24: a drawing made with no signal, app closed, opened again with signal — it stayed on the phone until he drew once more). The start read its list of unsent copies and said "go" before the project was back in place; the next try was the 40-second tick. Now the start, right after it has put the open project in place, sends what that project still owes (currentProject.ts sendWhatTheStartOwes, called from the start in accountFlow.ts; asks again for a few seconds if the start is still busy). The log says "start: this project has work the server has not got yet — sending it now". Test 88. A SYNC CHANGE: full run before live.
+- (Unchanged and confirmed in the same log: with the app left open, work made offline went up 3 s after the connection came back.)
+- iPhone app (not this web deploy): points at https://framehow.com/app/ ; STARTS WITHOUT A CONNECTION (Info.plist WKAppBoundDomains framehow.com + localhost, ios.limitsNavigationsToAppBoundDomains) — proven on Roman's iPhone, "offline cache: on · serving this launch: yes".

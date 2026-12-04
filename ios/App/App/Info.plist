@@ -76,5 +76,15 @@
 	     encryption of its own. With this key Apple does not ask at every build. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- THE APP STARTS WITHOUT A CONNECTION (4 Dec, item 19: a start in Airplane Mode showed a
+	     grey screen). The page's own offline cache (its service worker) only runs inside an
+	     app's web view for addresses named here. With it, the app keeps the 25 app files on
+	     the device after the first start and opens from them, as the Home Screen app does.
+	     Goes together with "limitsNavigationsToAppBoundDomains": true in capacitor.config. -->
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>framehow.com</string>
+		<string>localhost</string>
+	</array>
 </dict>
 </plist>

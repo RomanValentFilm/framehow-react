@@ -980,6 +980,37 @@ export function markSaveOffered(): void {
  *  notices instead lives in accountFlow and asks here. */
 export function retryNow(): void { void retryPendingSyncs('now'); }
 
+/** THE START HAS THE PROJECT ON THE SCREEN — SEND WHAT IT STILL OWES, NOW (4 Dec, Roman's iPhone).
+ *
+ *  A drawing made with no signal, the app closed, then opened again with signal:
+ *  nothing went up until he drew once more, 24 seconds later. The list of unsent
+ *  copies is read when the app starts, and its "go now" came before the project
+ *  was back in place — so it found no project to send and said nothing. The next
+ *  try was the 40-second tick. Roman: "once you restart the app and there is
+ *  connection, it should send the work."
+ *
+ *  Called by the start right after the open project is restored from the device.
+ *  It waits until the list of unsent copies has been read, then goes at once. */
+let _pendingRestored: Promise<void> | null = null;
+export async function sendWhatTheStartOwes(): Promise<void> {
+  try { await (_pendingRestored ?? Promise.resolve()); } catch { /* the list could not be read — the tick still tries */ }
+  const pid = cp.projectId;
+  if (!pid || !_pendingSyncIds.has(pid)) return;
+  trace('start: this project has work the server has not got yet — sending it now, not at the next 40-second tick');
+  // The start may still be holding saves or finishing a push of its own; the
+  // retry then steps back without a word. So: ask, look whether it went, and
+  // ask again a moment later — a dozen times at most, then the tick has it.
+  for (let i = 0; i < 12; i++) {
+    if (cp.projectId !== pid || !_pendingSyncIds.has(pid)) return;      // sent, or another project now
+    if (!cloudSyncInFlight) {
+      void retryPendingSyncs('now');
+      if (cloudSyncInFlight) return;                                    // it is on its way
+    }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  trace('start: the unsent work could not be sent in the first seconds — the 40-second tick carries on');
+}
+
 async function retryPendingSyncs(why: 'timer' | 'now' = 'timer'): Promise<void> {
   if (why === 'now') _retryClock.wokeUp();
   if (!_syncFn || !isLoggedIn() || !navigator.onLine) return;
@@ -1563,7 +1594,7 @@ export function startAutosave(): void {
   // Anything the server has not confirmed is retried on startup and then at
   // intervals, because the browser's online event may never arrive (the app
   // can simply be reopened later, already connected).
-  void restorePendingFromDevice();
+  _pendingRestored = restorePendingFromDevice();
   void checkStorageHeadroom();
   window.setInterval(() => { void retryPendingSyncs(); }, RETRY_INTERVAL_MS);
 
