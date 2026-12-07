@@ -868,7 +868,13 @@ What is in it:
 - LOG LINES ONLY: "keyboard: shell says WILL SHOW / DID SHOW / WILL HIDE / DID HIDE — height …" and "keyboard: cursor went into …". No behaviour change.
 - READ FROM THEM (Roman's iPad, test build on dev, 16:53–16:55): big keyboard → height 422, the WRITE box moves 311 → 100 (works). Small floating keyboard (after a pencil tap) → height 0, nothing to make room for (correct). The fault is the small keyboard itself: iPadOS Scribble state, known for web content (Apple forum 848865), not the app's layout.
 
-## v5.0.360 · #912 (next)
-What is in it so far (files only):
+## v5.0.360 · #912 — ON DEV (run 873, 7 Dec 19:54, "Dev is up"; tests skipped — log line only)
+What is in it:
 - Log: the shell's own words ("shell: …") from FramehowViewController.swift.
 - iOS SHELL (Xcode build, not a web deploy): A TRY — handwriting into text fields refused on the web view (own UIScribbleInteraction saying no + WebKit's indirect one taken off), renewed each time the keyboard comes; log line "shell: keyboard comes — iPadOS expects the pencil: YES/no · keyboard WxH". NOT compiled here, NOT proven.
+
+
+## v5.0.361 · #913 (next)
+What is in it so far (files only):
+- THE BOX MOVES ABOVE THE KEYBOARD AFTER A PENCIL TAP TOO (Roman's iPad log 20:37–20:38): the keyboard plugin said "height 0" while iPadOS's own frame said 1180x422. The shell now sends the real overlap ('fhShellKeyboard'), and the page believes it over the plugin. Older shells (TestFlight build 10) are unchanged. Needs BOTH the web deploy and an Xcode build.
+- PROVEN on his iPad with the build of 20:36: with handwriting refused, the keyboard that comes is the DOCKED one (422 high), never the small floating one. After a pencil tap iPadOS first shows only its bar (66–71 px); one tap on the keyboard sign brings the full keyboard. No known way to skip that tap.

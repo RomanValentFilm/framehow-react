@@ -296,10 +296,23 @@ export function keepBoxesAboveTheKeyboard(): void {
   };
   // The shell's own words (FramehowViewController.swift, 7 Dec): written to the log as they come.
   window.addEventListener('fhShellSays', (e: any) => trace(`shell: ${String(e?.detail ?? '')}`));
-  window.addEventListener('keyboardWillShow', (e: any) => { said('WILL SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
-  window.addEventListener('keyboardDidShow', (e: any) => { said('DID SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
-  window.addEventListener('keyboardWillHide', () => { said('WILL HIDE'); setShellKeyboardHeight(null); });
-  window.addEventListener('keyboardDidHide', () => { said('DID HIDE'); setShellKeyboardHeight(null); });
+  // THE SHELL'S OWN MEASURE WINS (7 Dec, Roman's log 20:37–20:38): after a
+  // pencil tap the plugin said "height 0" while iPadOS's own frame said 422 —
+  // the box stayed under the keys. A shell that sends 'fhShellKeyboard' (the
+  // real overlap, from FramehowViewController.swift) is believed from its first
+  // word on, and the plugin's heights are then only written down. An older
+  // shell never sends it, and the plugin is believed as before.
+  let shellMeasures = false, lastTold = -1;
+  window.addEventListener('fhShellKeyboard', (e: any) => {
+    const px = Math.max(0, Math.round(Number(e?.detail) || 0));
+    shellMeasures = true;
+    if (px !== lastTold) { lastTold = px; trace(`keyboard: the shell measures ${px} px covered`); }
+    setShellKeyboardHeight(px > 0 ? px : null);
+  });
+  window.addEventListener('keyboardWillShow', (e: any) => { said('WILL SHOW', e); if (!shellMeasures) setShellKeyboardHeight(e?.keyboardHeight ?? null); });
+  window.addEventListener('keyboardDidShow', (e: any) => { said('DID SHOW', e); if (!shellMeasures) setShellKeyboardHeight(e?.keyboardHeight ?? null); });
+  window.addEventListener('keyboardWillHide', () => { said('WILL HIDE'); if (!shellMeasures) setShellKeyboardHeight(null); });
+  window.addEventListener('keyboardDidHide', () => { said('DID HIDE'); if (!shellMeasures) setShellKeyboardHeight(null); });
   document.addEventListener('focusin', (e) => {
     // BEFORE the keyboard is up, so Safari finds a short field when it decides
     // what to slide: the keyboard is taken as the lower 57 % of the screen

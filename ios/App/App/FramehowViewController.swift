@@ -11,9 +11,33 @@ class FramehowViewController: CAPBridgeViewController, UIScribbleInteractionDele
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(FramehowCameraPlugin())
         noHandwritingIntoFields()
-        NotificationCenter.default.addObserver(self, selector: #selector(keyboardComes(_:)),
-                                               name: UIResponder.keyboardWillShowNotification, object: nil)
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(keyboardComes(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
+        nc.addObserver(self, selector: #selector(keyboardStands(_:)), name: UIResponder.keyboardDidShowNotification, object: nil)
+        nc.addObserver(self, selector: #selector(keyboardStands(_:)), name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
+        nc.addObserver(self, selector: #selector(keyboardGoes(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
     }
+
+    // HOW MUCH OF THE WINDOW THE KEYBOARD REALLY COVERS (7 Dec, Roman's log
+    // 20:37–20:38): after a pencil tap the keyboard plugin told the page
+    // "height 0" while the keyboard stood there 422 high — so the page made no
+    // room. The frame iPadOS gives is the truth; the page is told that, as
+    // 'fhShellKeyboard', and trusts it over the plugin from the first one on.
+    private func covered(_ note: Notification) -> Int {
+        guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let v = view, let w = v.window else { return 0 }
+        let inView = v.convert(end, from: w.screen.coordinateSpace)
+        let overlap = v.bounds.intersection(inView)
+        // Only a keyboard that sits on the bottom edge takes room; a floating one covers nothing for good.
+        if overlap.isNull || overlap.maxY < v.bounds.maxY - 1 { return 0 }
+        return Int(overlap.height.rounded())
+    }
+    private func tellHeight(_ px: Int) {
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('fhShellKeyboard',{detail:\(px)}))", completionHandler: nil)
+        }
+    }
+    @objc private func keyboardStands(_ note: Notification) { tellHeight(covered(note)) }
+    @objc private func keyboardGoes(_ note: Notification) { tellHeight(0) }
 
     // NO HANDWRITING INTO TEXT FIELDS — A TRY (7 Dec 2026, Roman's iPad, a pencil
     // paired): one pencil tap on a text field and iPadOS gives the SMALL floating
@@ -64,6 +88,7 @@ class FramehowViewController: CAPBridgeViewController, UIScribbleInteractionDele
     @objc private func keyboardComes(_ note: Notification) {
         noHandwritingIntoFields()
         let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+        tellHeight(covered(note))
         say("keyboard comes — iPadOS expects the pencil: \(UIScribbleInteraction.isPencilInputExpected ? "YES" : "no") · keyboard \(Int(frame.width))x\(Int(frame.height)) at \(Int(frame.minX)),\(Int(frame.minY))")
     }
 
