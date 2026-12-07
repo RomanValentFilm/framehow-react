@@ -115,7 +115,7 @@ const SURFACE_LONG_SIDE = 2400;
  * 6 / 12 / 24; that is only which button is pressed. Lines already drawn keep
  * the width they were saved with.
  */
-const PEN_ON_960: Record<number, number> = { 6: 3.5, 12: 7, 24: 12 };
+const PEN_ON_960: Record<number, number> = { 6: 3.5, 12: 7.6, 24: 12.6 };   // 4 / 9 / 15 points on his iPad (Roman, 7 Dec late: "4,9,15")
 export function penWidth(cvs: HTMLCanvasElement, pen: number | undefined): number {
   const g = surfaceGrid(cvs);
   const on960 = PEN_ON_960[pen ?? 6] ?? PEN_ON_960[6];
