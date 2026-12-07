@@ -284,10 +284,20 @@ export function keepBoxesAboveTheKeyboard(): void {
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
   // The app shell's keyboard plugin (see setShellKeyboardHeight above).
-  window.addEventListener('keyboardWillShow', (e: any) => setShellKeyboardHeight(e?.keyboardHeight ?? null));
-  window.addEventListener('keyboardDidShow', (e: any) => setShellKeyboardHeight(e?.keyboardHeight ?? null));
-  window.addEventListener('keyboardWillHide', () => setShellKeyboardHeight(null));
-  window.addEventListener('keyboardDidHide', () => setShellKeyboardHeight(null));
+  // WHAT THE SHELL SAYS, WRITTEN DOWN (7 Dec, Roman's iPad from TestFlight: with
+  // a pencil paired, a finger tap brings the big keyboard and the page does not
+  // make room; with no pencil all is well). Log lines only — nothing here
+  // changes what the page does. The cause is read from these, not guessed.
+  const said = (what: string, e?: any): void => {
+    const a = document.activeElement as HTMLElement | null;
+    const r = a && isTyping(a) ? a.getBoundingClientRect() : null;
+    trace(`keyboard: shell says ${what}${e ? ` — height ${e?.keyboardHeight ?? 'none'}` : ''} · window ${window.innerWidth}x${window.innerHeight} · visible ${Math.round(vv.height)} high from ${Math.round(vv.offsetTop)} · `
+      + (r ? `typing in ${a!.tagName.toLowerCase()}${a!.id ? '#' + a!.id : ''} at ${Math.round(r.top)}–${Math.round(r.bottom)}${overlayOf(a) ? ' (in a box)' : ' (on the page)'}` : 'no field has the cursor'));
+  };
+  window.addEventListener('keyboardWillShow', (e: any) => { said('WILL SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
+  window.addEventListener('keyboardDidShow', (e: any) => { said('DID SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
+  window.addEventListener('keyboardWillHide', () => { said('WILL HIDE'); setShellKeyboardHeight(null); });
+  window.addEventListener('keyboardDidHide', () => { said('DID HIDE'); setShellKeyboardHeight(null); });
   document.addEventListener('focusin', (e) => {
     // BEFORE the keyboard is up, so Safari finds a short field when it decides
     // what to slide: the keyboard is taken as the lower 57 % of the screen
@@ -328,6 +338,10 @@ export function keepBoxesAboveTheKeyboard(): void {
       const h = Math.round(Math.min(160, Math.max(80, 2 * (freeMiddle - top))));
       makeShort(t as HTMLTextAreaElement, h);
       trace(`notes: field touched — card put under the bar (page moved by ${Math.round(window.scrollY - was)}), field at ${Math.round(top)}, made ${h} px tall`);
+    }
+    if (t && isTyping(t)) {
+      const r = t.getBoundingClientRect();
+      trace(`keyboard: cursor went into ${t.tagName.toLowerCase()}${t.id ? '#' + t.id : ''} at ${Math.round(r.top)}–${Math.round(r.bottom)}${overlayOf(t) ? ' (in a box)' : ' (on the page)'} · shell keyboard ${_shellKeyboardPx ?? 'not reported'} · window ${window.innerHeight} high, visible ${Math.round(vv.height)}`);
     }
     setTimeout(fit, 50);
   });

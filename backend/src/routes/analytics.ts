@@ -203,6 +203,7 @@ const SORT_SCRIPT = `<script>
     var v = td.getAttribute('data-v');
     if (v !== null) return isNaN(Number(v)) || v === '' ? v : Number(v);
     var t = (td.textContent || '').trim();
+    if (t === 'no activity' || t === '-') return ''; // nothing there: sorts to the END, whichever way (Roman, 7 Dec)
     var d = t.match(/^(\\d\\d)\\/(\\d\\d)\\/(\\d{4})(?: (\\d\\d):(\\d\\d)(?::(\\d\\d))?)?$/);
     if (d) return new Date(+d[3], +d[2] - 1, +d[1], +(d[4] || 0), +(d[5] || 0), +(d[6] || 0)).getTime();
     var u = t.match(/^([\\d.]+)(s|m|h)$/);
@@ -228,7 +229,8 @@ const SORT_SCRIPT = `<script>
         var desc = at === i ? !down : numbers;
         var order = rows.map(function (r, n) { return n; }).sort(function (a, b) {
           var x = vals[a], y = vals[b], r;
-          if (numbers) r = (x === '' ? -Infinity : x) - (y === '' ? -Infinity : y);
+          if ((x === '') !== (y === '')) return x === '' ? 1 : -1;
+          if (numbers) r = (x === '' ? 0 : x) - (y === '' ? 0 : y);
           else r = String(x).localeCompare(String(y));
           return (desc ? -r : r) || a - b;
         });

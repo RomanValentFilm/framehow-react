@@ -860,4 +860,7 @@ What is in it:
 - (Unchanged and confirmed in the same log: with the app left open, work made offline went up 3 s after the connection came back.)
 - iPhone app (not this web deploy): points at https://framehow.com/app/ ; STARTS WITHOUT A CONNECTION (Info.plist WKAppBoundDomains framehow.com + localhost, ios.limitsNavigationsToAppBoundDomains) — proven on Roman's iPhone, "offline cache: on · serving this launch: yes".
 
-## v5.0.358 · #910 (next)
+## v5.0.358 · #910 — LIVE (run 870, 7 Dec 14:28, "Dev AND LIVE are up"; after FULL RUN 869 on 4 Dec: 201 passed, 6 skipped, 0 red; test 88: unsent work on the server 0.2 s after the app was opened)
+What is in it: the same as v5.0.357 (unsent work goes up when the app is opened again). No other app change.
+
+## v5.0.359 · #911 (next)
