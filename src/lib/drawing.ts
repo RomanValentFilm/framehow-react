@@ -40,10 +40,97 @@ export function _drawStrokeItem(tctx: CanvasRenderingContext2D, st: Stroke, cH: 
     tctx.lineWidth = st.width || 6;
     tctx.lineCap = 'round';
     tctx.lineJoin = 'round';
-    (st.points || []).forEach((p, i) => (i === 0 ? tctx.moveTo(p.x, p.y) : tctx.lineTo(p.x, p.y)));
+    tracePath(tctx, st.points || []);
     tctx.stroke();
     tctx.restore();
   }
+}
+
+/**
+ * A HAND-DRAWN LINE IS ROUND, NOT A CHAIN OF STRAIGHT PIECES (7 Dec, Roman on
+ * the iPad: "when I draw a circle now, it has many edges"). The saved points
+ * are joined by curves that pass THROUGH every point, leaving and arriving in
+ * the direction of the line around it. Where the line really turns (more than
+ * about 60 degrees between two pieces) it is a corner and stays one — a drawn
+ * square keeps its corners, and a line of two points is a straight line as
+ * before. Nothing saved changes: the same points, painted round.
+ */
+export function tracePath(ctx: { moveTo(x: number, y: number): void; lineTo(x: number, y: number): void; bezierCurveTo(a: number, b: number, c: number, d: number, e: number, f: number): void },
+  pts: { x: number; y: number }[]): void {
+  const n = pts.length;
+  if (n === 0) return;
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (n < 3) { for (let i = 1; i < n; i++) ctx.lineTo(pts[i].x, pts[i].y); return; }
+  // The direction the line has AT each point (0,0 = a corner or an end: no rounding there).
+  const ux = new Array<number>(n).fill(0), uy = new Array<number>(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const ax = pts[i].x - pts[i - 1].x, ay = pts[i].y - pts[i - 1].y;
+    const bx = pts[i + 1].x - pts[i].x, by = pts[i + 1].y - pts[i].y;
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    if (la < 0.01 || lb < 0.01) continue;
+    if ((ax * bx + ay * by) / (la * lb) < 0.5) continue;      // a real corner
+    const cx = pts[i + 1].x - pts[i - 1].x, cy = pts[i + 1].y - pts[i - 1].y;
+    const lc = Math.hypot(cx, cy);
+    if (lc < 0.01) continue;
+    ux[i] = cx / lc; uy[i] = cy / lc;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const p = pts[i], q = pts[i + 1];
+    const third = Math.hypot(q.x - p.x, q.y - p.y) / 3;
+    if ((ux[i] === 0 && uy[i] === 0) && (ux[i + 1] === 0 && uy[i + 1] === 0)) { ctx.lineTo(q.x, q.y); continue; }
+    ctx.bezierCurveTo(p.x + ux[i] * third, p.y + uy[i] * third, q.x - ux[i + 1] * third, q.y - uy[i + 1] * third, q.x, q.y);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// THE BIG VIEW IS PAINTED AS FINE AS THE SCREEN (7 Dec, Roman on the iPad)
+// ---------------------------------------------------------------------------
+//
+// "In DRAW mode the photo below the drawing is in some smaller resolution,
+// while in full screen view the photo is nice … even the drawing is poor."
+//
+// Every drawing surface was as many pixels as the picture's own grid (960 wide
+// for a landscape shot) — right for a card, but the big view stretches it over
+// the whole iPad (about 2360 pixels): photo and lines both came out soft.
+//
+// The surface of the BIG VIEW now gets the pixels it really covers on the
+// screen, up to 2400 on its long side (the photo's own size; more adds nothing).
+// The picture's own grid stays what it was: every saved point, every text and
+// every line width is still measured on it, and painted through a scale — the
+// way the MAX view and the exports already do. Nothing saved changes, old
+// drawings come out fine too, another device sees no difference.
+//
+// Cards are left as they are: there are many of them on a page, and a card is
+// about as many pixels on the screen as its surface has.
+const SURFACE_LONG_SIDE = 2400;
+
+/** The picture's own grid — what points and widths are measured on. */
+export function surfaceGrid(cvs: HTMLCanvasElement): { w: number; h: number } {
+  const w = Number(cvs.dataset.fhGridW), h = Number(cvs.dataset.fhGridH);
+  return w > 0 && h > 0 ? { w, h } : { w: cvs.width, h: cvs.height };
+}
+/** How many surface pixels one step on the grid is (1 for every card). */
+export function surfaceScale(cvs: HTMLCanvasElement): number {
+  const w = Number(cvs.dataset.fhGridW);
+  return w > 0 ? cvs.width / w : 1;
+}
+function makeFine(cvs: HTMLCanvasElement): void {
+  if (!cvs.closest('.fs-overlay')) return;
+  if (state().drawingInProgress) return;          // resizing wipes: never under a stroke
+  const g = surfaceGrid(cvs);
+  const shownW = parseFloat(cvs.style.width) || cvs.offsetWidth;
+  if (!(shownW > 0) || !(g.w > 0) || !(g.h > 0)) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  let k = (shownW * dpr) / g.w;
+  k = Math.min(k, SURFACE_LONG_SIDE / Math.max(g.w, g.h));
+  k = Math.max(1, Math.round(k * 4) / 4);
+  const w = Math.round(g.w * k), h = Math.round(g.h * k);
+  if (cvs.width === w && cvs.height === h) return;
+  cvs.dataset.fhGridW = String(g.w);
+  cvs.dataset.fhGridH = String(g.h);
+  cvs.width = w;
+  cvs.height = h;
+  trace(`drawing: the big view's surface is ${w}×${h} (grid ${g.w}×${g.h}, shown ${Math.round(shownW)} wide, screen ×${dpr})`);
 }
 
 export function _drawStrokesLayered(ctx: CanvasRenderingContext2D, strokes: Stroke[]): void {
@@ -61,7 +148,7 @@ export function _drawStrokesLayered(ctx: CanvasRenderingContext2D, strokes: Stro
   }
   const off = document.createElement('canvas');
   off.width = cW;
-  off.height = cH;
+  off.height = ctx.canvas.height;   // pixels, like the width (cH is the grid's height)
   const octx = off.getContext('2d')!;
   const tf = ctx.getTransform();
   octx.setTransform(tf);
@@ -201,17 +288,27 @@ function paint(cvs: HTMLCanvasElement, src: string | null | undefined, strokes: 
   // preview is painted in its place. Shown only; the card has no picture yet
   // as far as anything else is concerned (no MAX button, nothing to save).
   if (!src && standIn) src = standIn;
+  makeFine(cvs);                     // the big view only; a card is left as it is
   const ctx = cvs.getContext('2d')!;
+  // The lines are measured on the picture's grid and painted through the scale.
+  const lines = (): void => {
+    const k = surfaceScale(cvs);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    drawStrokes(ctx, strokes || []);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!src) {
     ctx.clearRect(0, 0, cvs.width, cvs.height);
-    drawStrokes(ctx, strokes || []);
+    lines();
     return;
   }
   const img = decodedImage(src);
   if (ready(img)) {
     ctx.clearRect(0, 0, cvs.width, cvs.height);
+    if (surfaceScale(cvs) > 1) ctx.imageSmoothingQuality = 'high';
     fit(ctx, cvs, img);
-    drawStrokes(ctx, strokes || []);
+    lines();
     return;
   }
   // Never shown on this device before. Leave whatever is there until it can be
@@ -220,9 +317,11 @@ function paint(cvs: HTMLCanvasElement, src: string | null | undefined, strokes: 
     // Not while a stroke is under the finger — the repaint would wipe the line
     // being drawn. It is painted again when the stroke ends.
     if (state().drawingInProgress) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cvs.width, cvs.height);
+    if (surfaceScale(cvs) > 1) ctx.imageSmoothingQuality = 'high';
     fit(ctx, cvs, img);
-    drawStrokes(ctx, strokes || []);
+    lines();
   }, { once: true });
 }
 
@@ -315,9 +414,9 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
   // taken at wiring time never reaches the project: gone on closing.
   const live = (): Frame | undefined => state().frames.find((fr) => fr.id === fid);
   function getPos(e: MouseEvent | TouchEvent): { x: number; y: number } {
-    const r = cvs.getBoundingClientRect(),
-      sx = cvs.width / r.width,
-      sy = cvs.height / r.height;
+    const r = cvs.getBoundingClientRect(), g = surfaceGrid(cvs),
+      sx = g.w / r.width,
+      sy = g.h / r.height;
     const t = (e as TouchEvent).touches;
     const cx = t ? t[0].clientX : (e as MouseEvent).clientX;
     const cy = t ? t[0].clientY : (e as MouseEvent).clientY;
@@ -357,6 +456,8 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     cur.points!.push(p);
     const ctx = cvs.getContext('2d')!;
     const pts = cur.points!;
+    const k = surfaceScale(cvs);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.strokeStyle = cur.color || '#fff';
     ctx.beginPath();
     ctx.lineWidth = cur.width || 6;
@@ -365,14 +466,17 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     ctx.moveTo(pts[pts.length - 2].x, pts[pts.length - 2].y);
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function end(): void {
     const f = live();
+    let strokeDone: Frame | null = null;
     if (isDrawing && cur && cur.points && cur.points.length > 1 && f) {
       snapshotFrame(fid, 'main');
       f.strokes = f.strokes || [];
       f.strokes.push(cur);
       updateUndoButtons(fid);
+      strokeDone = f;
     }
     if (isDrawing || isErasing) {
       useStore.setState({ drawSuppressClick: true });
@@ -401,6 +505,9 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     isDrawing = false;
     isErasing = false;
     cur = null;
+    // The line was laid down in straight pieces under the pen; now it is
+    // painted as it is kept — round (see tracePath).
+    if (strokeDone) restoreMainCanvas(cvs, strokeDone);
   }
   cvs.addEventListener('mousedown', start);
   cvs.addEventListener('mousemove', move);
@@ -443,9 +550,9 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     return now;
   };
   function getPos(e: MouseEvent | TouchEvent): { x: number; y: number } {
-    const r = cvs.getBoundingClientRect(),
-      sx = cvs.width / r.width,
-      sy = cvs.height / r.height;
+    const r = cvs.getBoundingClientRect(), g = surfaceGrid(cvs),
+      sx = g.w / r.width,
+      sy = g.h / r.height;
     const t = (e as TouchEvent).touches;
     const cx = t ? t[0].clientX : (e as MouseEvent).clientX;
     const cy = t ? t[0].clientY : (e as MouseEvent).clientY;
@@ -485,6 +592,8 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     cur.points!.push(p);
     const ctx = cvs.getContext('2d')!;
     const pts = cur.points!;
+    const k = surfaceScale(cvs);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.strokeStyle = cur.color || '#fff';
     ctx.beginPath();
     ctx.lineWidth = cur.width || 6;
@@ -493,15 +602,18 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     ctx.moveTo(pts[pts.length - 2].x, pts[pts.length - 2].y);
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function end(): void {
     const ver = live();
+    let strokeDone: Version | null = null;
     if (isDrawing && cur && cur.points && cur.points.length > 1 && ver) {
       snapshotFrame(fid, strip);
       ver.strokes = ver.strokes || [];
       ver.strokes.push(cur);
       if (ver.type === 'empty') ver.type = 'drawing'; // clear "choose an action below" hint
       updateUndoButtons(fid);
+      strokeDone = ver;
     }
     if (isDrawing || isErasing) {
       useStore.setState({ drawSuppressClick: true });
@@ -530,6 +642,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     isDrawing = false;
     isErasing = false;
     cur = null;
+    if (strokeDone) restoreCanvas(cvs, strokeDone);   // round, as it is kept
   }
   // THE CLOSE CAN RESCUE TOO (13 Oct): the swap may come after the last
   // stroke; the big view asks here before it tears the canvas down.

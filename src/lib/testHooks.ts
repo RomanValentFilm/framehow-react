@@ -1789,6 +1789,27 @@ export function installTestDoor(): void {
       cvs.dispatchEvent(new MouseEvent('mousemove', at(0.8, 0.7)));
       cvs.dispatchEvent(new MouseEvent('mouseup', at(0.8, 0.7)));
 
+      // THE BIG VIEW IS FINE, THE SAVED POINTS STAY ON THE PICTURE'S GRID (7 Dec).
+      // The surface may have more pixels than the grid (sharp on a big screen);
+      // a point must never be saved in those pixels — another device, a card and
+      // an export all read it on the grid. Checked on every stroke the simulator draws.
+      {
+        const gridW = Number(cvs.dataset.fhGridW) || cvs.width, gridH = Number(cvs.dataset.fhGridH) || cvs.height;
+        const shown = (parseFloat(cvs.style.width) || cvs.offsetWidth) * Math.min(3, window.devicePixelRatio || 1);
+        if (shown > gridW * 1.25 && gridW * 1.25 <= 2400 && cvs.width <= gridW) {
+          throw new Error(`the big view is ${Math.round(shown)} px wide on the screen but its surface is only ${cvs.width} — it was not made fine`);
+        }
+        const strokes = onMain ? useStore.getState().frames.find((x) => x.id === f.id)?.strokes : getStripVersions(f.id, strip)[versionIndex]?.strokes;
+        const last = strokes?.[strokes.length - 1];
+        const pts = last?.points ?? [];
+        if (pts.length < 2) throw new Error('the stroke was not kept');
+        const p0 = pts[0], p3 = pts[pts.length - 1];
+        const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+        if (!near(p0.x, gridW * 0.2, gridW * 0.03) || !near(p0.y, gridH * 0.2, gridH * 0.03) || !near(p3.x, gridW * 0.8, gridW * 0.03) || !near(p3.y, gridH * 0.7, gridH * 0.03)) {
+          throw new Error(`the stroke was saved off the picture's grid: starts ${Math.round(p0.x)},${Math.round(p0.y)} ends ${Math.round(p3.x)},${Math.round(p3.y)} on a ${gridW}×${gridH} grid (surface ${cvs.width}×${cvs.height})`);
+        }
+      }
+
       // CLOSING TAKES A MOMENT, AND THE TEST MUST NOT READ THROUGH IT.
       //
       // The big view zooms back into the card over about a fifth of a second,

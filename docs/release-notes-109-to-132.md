@@ -874,7 +874,13 @@ What is in it:
 - iOS SHELL (Xcode build, not a web deploy): A TRY — handwriting into text fields refused on the web view (own UIScribbleInteraction saying no + WebKit's indirect one taken off), renewed each time the keyboard comes; log line "shell: keyboard comes — iPadOS expects the pencil: YES/no · keyboard WxH". NOT compiled here, NOT proven.
 
 
-## v5.0.361 · #913 (next)
-What is in it so far (files only):
+## v5.0.361 · #913 — ON DEV (run 874, 7 Dec 20:44, "Dev is up"; tests skipped; NOT live — needs a full run)
+What is in it:
 - THE BOX MOVES ABOVE THE KEYBOARD AFTER A PENCIL TAP TOO (Roman's iPad log 20:37–20:38): the keyboard plugin said "height 0" while iPadOS's own frame said 1180x422. The shell now sends the real overlap ('fhShellKeyboard'), and the page believes it over the plugin. Older shells (TestFlight build 10) are unchanged. Needs BOTH the web deploy and an Xcode build.
 - PROVEN on his iPad with the build of 20:36: with handwriting refused, the keyboard that comes is the DOCKED one (422 high), never the small floating one. After a pencil tap iPadOS first shows only its bar (66–71 px); one tap on the keyboard sign brings the full keyboard. No known way to skip that tap.
+- PROVEN on the iPad 21:21–21:23: "the shell measures 422 px covered", boxes and fields make room, after a pencil tap too. NOT cured: after a pencil tap the keyboard sign sometimes brings the small floating keyboard (iPadOS).
+
+## v5.0.362 · #914 (next)
+What is in it so far (files only):
+- THE BIG VIEW (DRAW) IS SHARP (Roman on the iPad, 7 Dec: the photo under the drawing was soft, "even the drawing is poor", "a circle has many edges"). (1) The big view's surface gets the pixels it covers on the screen, up to 2400 on the long side (was 960, stretched ~2.5× on an iPad); photo and lines are painted fine. (2) Lines are joined by curves through the saved points; a real corner (more than ~60°) stays a corner. (3) A stroke is repainted round the moment the pen lifts. Saved points, widths and texts stay on the picture's own grid — no storage change, old drawings sharpen too, other devices unaffected. CARDS are unchanged (many per page; a card is about as many pixels as its surface). Log line: "drawing: the big view's surface is W×H".
+- The simulator checks on every stroke it draws that the big view was made fine and that the points were saved on the grid.
