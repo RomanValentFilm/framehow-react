@@ -19,13 +19,19 @@
   .nav-btn:hover{background:#b01f2a;}
   /* HERO */
   .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:100px 24px 24px;}
-  .hero-logo{font-size:clamp(22px,3.5vw,32px);font-weight:700;letter-spacing:3px;margin-bottom:40px;color:var(--text);}
+  .hero-logo{font-size:clamp(22px,3.5vw,32px);font-weight:700;letter-spacing:3px;margin-bottom:24px;/* was 40: closer to the first line (Roman, 4 Dec) */color:var(--text);}
   .hero-logo span{color:var(--accent);}
   .hero-text{max-width:960px;margin-bottom:40px;padding:0 24px;}
-  .hero-text p{font-size:clamp(20px,3.2vw,26px);color:var(--muted);line-height:1.55;font-family:Georgia,'Times New Roman',serif;}
+  /* The claim on top: white capitals, the store text's own first two lines; the rest smaller and grey (Roman, 4 Dec: shorter, so a phone's first screen is not all text). */
+  .hero-claim{font-family:var(--font);font-size:clamp(18px,2.6vw,22px);/* the same size as the grey lines, never bigger than the logo (Roman, 4 Dec) */font-weight:700;letter-spacing:.5px;line-height:1.4;color:#f2f2f2;margin:1.1em 0 1.1em;text-wrap:balance;}
+  .hero-text p{font-size:clamp(18px,2.6vw,22px);color:var(--muted);line-height:1.55;font-family:Georgia,'Times New Roman',serif;}
   .hero-text p+p{margin-top:1.2em;}
   .hero-text .tight{line-height:1.35;}
   @media (max-width:560px){.wide-br{display:none;}}
+  /* On a phone the top text is one point smaller (Roman, 4 Dec, his iPhone: 18 → 17). */
+  @media (max-width:560px){.hero-text{padding:0;}.hero-text p{font-size:17px;}
+    /* the white claim: small enough that "YOUR STORYBOARD — EDITABLE." stays on one line of a narrow phone, and the page's own side room is not counted twice */
+    .hero-claim{font-size:14px;letter-spacing:.3px;line-height:1.5;}}
   .hero-cta{display:inline-block;font-family:var(--font);font-size:16px;font-weight:600;padding:14px 36px;border-radius:8px;background:var(--accent);color:#fff;border:none;cursor:pointer;transition:background .2s,transform .15s;text-decoration:none;}
   .hero-cta:hover{background:#b01f2a;transform:translateY(-1px);}
 
@@ -59,14 +65,18 @@
   /* A slim red line after each picture, 30% of the picture's width, floating between the steps (Roman, 29 Oct). */
   .step::after{content:"";display:block;width:27%;height:2px;margin:66px auto 0;background:var(--accent);border-radius:2px;}
   #fittings .section-title{padding-top:46px;}
+  #workflow .section-title{padding-top:64px;} /* gap under GET STARTED a touch (10%) smaller — Roman, 4 Dec */
   /* The same red line after the WORKFLOW sentence, before the first step (Roman, 29 Oct). */
   /* WORKFLOW summary line: caps, grey, plain font (Roman, 2 Dec) */
   .section-sub.wf-sum{font-family:var(--font);font-size:clamp(13px,1.7vw,15px);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;max-width:900px;}
+  /* On a phone each step stands on its own line, a dash alone between them (Roman, 4 Dec). */
+  @media (max-width:560px){.wf-sum .wf-step,.wf-sum .wf-dash{display:block;}.wf-sum .wf-dash{line-height:1.25;}.wf-sum{line-height:1.45;}}
   #workflow .section-sub::after{content:"";display:block;width:min(284px,24vw);height:2px;margin:52px auto 0;background:var(--accent);border-radius:2px;}
   .step-text{margin:0 calc(50% - 50vw) 34px;padding:38px calc(50vw - 50%) 0;/* strips off for now (Roman, 29 Oct) — were: background:#3d3d3d; border-top:1px solid #4b4b4b; border-bottom:1px solid #2e2e2e; */text-align:center;}
   /* A strip from edge to edge for each step's text, one grey for all (the SORT frames strip), white headline, grey sub text, centred (Roman, 29 Oct). */
   .step-text h3{color:#f2f2f2;}
   .step h3 .lc{text-transform:none;}
+  .step img.second{margin-top:34px;}   /* a step with two pictures (Roman, 4 Dec: the two draw blocks are one) */
   .step h3 .lead{color:#b5b5b5;font-size:18px;font-weight:400;letter-spacing:0;}
   .step-text p{color:#b5b5b5;font-size:18px;max-width:820px;margin:0 auto;}
   .step-n{display:block;font-size:12px;font-weight:700;letter-spacing:2px;color:#666;margin-bottom:4px;}
@@ -135,9 +145,8 @@ if(window.navigator.standalone || window.matchMedia('(display-mode: standalone)'
   <div class="hero-logo">FRAME<span>HOW</span></div>
   <div class="hero-text">
     <p>One place to mentally put together your shoot.</p>
-    <p class="tight">Import storyboards &amp; shoot your camera angles <br class="wide-br">directly into the shots they belong to.</p>
-    <p class="tight">Draw, annotate, add references. Rearrange &amp; share with crew.</p>
-    <p>Syncs across your tablet, desktop, and phone.<br>Or work offline.</p>
+    <h1 class="hero-claim">YOUR STORYBOARD&nbsp;— EDITABLE.<br>SHOOT CAMERA ANGLES FOR EACH FRAME.</h1>
+    <p>Import, edit, draw, add references &amp; share with crew.<br>Syncs across your tablet, desktop, and phone.<br>Or work offline.</p>
   </div>
 </section>
 
@@ -157,50 +166,46 @@ if(window.navigator.standalone || window.matchMedia('(display-mode: standalone)'
 
 <section id="workflow">
   <h2 class="section-title">WORKFLOW</h2>
-  <p class="section-sub wf-sum">EXTRACT STORYBOARD — SHOOT CAMERA ANGLES FOR EACH SHOT ON RECCE — PREP — SHARE YOUR VISION — READY TO SHOOT</p>
+  <p class="section-sub wf-sum"><span class="wf-step">EXTRACT STORYBOARD</span><span class="wf-dash"> — </span><span class="wf-step">SHOOT CAMERA ANGLES FOR EACH FRAME ON RECCE</span><span class="wf-dash"> — </span><span class="wf-step">EDIT, DRAW &amp; REVIEW IN PREP</span><span class="wf-dash"> — </span><span class="wf-step">SHARE YOUR VISION WITH CREW</span><span class="wf-dash"> — </span><span class="wf-step">READY TO SHOOT</span></p>
   <div class="workflow">
     <article class="step">
-      <div class="step-text"><h3><span class="lc lead">Load:</span><br>storyboards from PDF<span class="lc">s</span>,<br>images,<br>or start drawing from scratch.</h3></div>
-      <img src="/img/wf/01.jpg" srcset="/img/wf/01-1200.jpg 1200w, /img/wf/01.jpg 1480w" sizes="(max-width: 1148px) 81vw, 891px" width="1480" height="1000" loading="lazy" decoding="async" alt="Load: storyboards from PDFs, images, or start drawing from scratch.">
+      <div class="step-text"><h3><span class="lc lead">Load:</span><br>storyboards from PDF<span class="lc">s</span>,<br>images,<br>or sketch your story from scratch.</h3></div>
+      <img src="/img/wf/01.jpg" srcset="/img/wf/01-1200.jpg 1200w, /img/wf/01.jpg 1480w" sizes="(max-width: 1148px) 81vw, 891px" width="1480" height="1000" loading="lazy" decoding="async" alt="Load: storyboards from PDFs, images, or sketch your story from scratch.">
     </article>
     <article class="step">
-      <div class="step-text"><h3>EXTRACT storyboard pictures from PDF</h3><p>Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions. You can manually adjust the results if needed.</p></div>
-      <img src="/img/wf/02.jpg" srcset="/img/wf/02-1200.jpg 1200w, /img/wf/02.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="EXTRACT storyboard pictures from PDF">
+      <div class="step-text"><h3>EXTRACT storyboard frames from PDF</h3><p>Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions (tablet &amp; desktop only). You can manually adjust the results if needed. Extracted storyboards sync to all your devices.</p></div>
+      <img src="/img/wf/02.jpg" srcset="/img/wf/02-1200.jpg 1200w, /img/wf/02.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="EXTRACT storyboard frames from PDF">
     </article>
     <article class="step">
-      <div class="step-text"><h3>YOUR STORYBOARD — EDITABLE</h3><p>Rearrange picture order, change frame numbers, edit text descriptions, or choose features that fit your workflow.</p></div>
+      <div class="step-text"><h3>YOUR STORYBOARD — EDITABLE</h3><p>Rearrange picture order, change frame numbers, edit text descriptions, draw, annotate, or choose features that fit your workflow.</p></div>
       <img src="/img/wf/05.jpg" srcset="/img/wf/05-1200.jpg 1200w, /img/wf/05.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="YOUR STORYBOARD — EDITABLE">
     </article>
     <article class="step">
-      <div class="step-text"><h3>SHOOT CAMERA ANGLES — DIRECTLY TO YOUR STORYBOARD</h3><p>Find the shooting angles for your storyboard frames on the scout with your iPAD or iPHONE. Adjust the shooting ratio and exposure.</p></div>
+      <div class="step-text"><h3>SHOOT CAMERA ANGLES — DIRECTLY TO YOUR STORYBOARD</h3><p>Find the shooting angles for your frames on the location scout with iPad or iPhone. Adjust the aspect ratio and exposure.</p></div>
       <img src="/img/wf/06.jpg" srcset="/img/wf/06-1200.jpg 1200w, /img/wf/06.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1640" loading="lazy" decoding="async" alt="SHOOT CAMERA ANGLES — DIRECTLY TO YOUR STORYBOARD">
     </article>
     <article class="step">
-      <div class="step-text"><h3>VIEW YOUR SHOOTING ANGLES</h3><p>Capture multiple versions for each frame — make a creative choice which to use later. Compare and rate your camera angles.</p></div>
+      <div class="step-text"><h3>VIEW YOUR SHOOTING ANGLES</h3><p>Capture multiple versions for each frame — review and make a creative choice which one to use later. Compare and rate your ideas.</p></div>
       <img src="/img/wf/07.jpg" srcset="/img/wf/07-1200.jpg 1200w, /img/wf/07.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="VIEW YOUR SHOOTING ANGLES">
     </article>
     <article class="step">
-      <div class="step-text"><h3>Draw and write directly into your camera angles.</h3></div>
-      <img src="/img/wf/08.jpg" srcset="/img/wf/08-1200.jpg 1200w, /img/wf/08.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="Draw and write directly into your camera angles.">
-    </article>
-    <article class="step">
-      <div class="step-text"><h3>SWIPE BETWEEN STORYBOARD AND REAL SHOOTING ANGLES</h3><p>Access the shooting angles linked to each storyboard frame quickly by a simple SWIPE on tablet — see immediately how you planned a shot, where you want to shoot it, or which versions you intended to capture.</p></div>
+      <div class="step-text"><h3>SWIPE BETWEEN STORYBOARD AND REAL SHOOTING ANGLES</h3><p>Access the camera angles linked to each storyboard frame quickly by a simple SWIPE — see immediately how you planned a shot, where your camera points, or which versions you intended to shoot.</p></div>
       <img src="/img/wf/09.jpg" srcset="/img/wf/09-1200.jpg 1200w, /img/wf/09.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SWIPE BETWEEN STORYBOARD AND REAL SHOOTING ANGLES">
     </article>
     <article class="step">
-      <div class="step-text"><h3>ANNOTATE YOUR STORYBOARD FRAMES</h3><p>Draw and write into each frame separately.</p></div>
-      <img src="/img/wf/10.jpg" srcset="/img/wf/10-1200.jpg 1200w, /img/wf/10.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="ANNOTATE YOUR STORYBOARD FRAMES">
+      <div class="step-text"><h3>DRAW AND WRITE DIRECTLY INTO YOUR SHOTS.</h3><p>Annotate your storyboard frames. Draw and write into each frame separately.</p></div>
+      <img src="/img/wf/08.jpg" srcset="/img/wf/08-1200.jpg 1200w, /img/wf/08.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="DRAW AND WRITE DIRECTLY INTO YOUR SHOTS.">
     </article>
     <article class="step">
       <div class="step-text"><h3>SKETCHES, FLOOR PLANS, STAGING IDEAS.</h3><p>Draw floor plans, camera moves, staging ideas, and actor positions.</p></div>
       <img src="/img/wf/11.jpg" srcset="/img/wf/11-1200.jpg 1200w, /img/wf/11.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SKETCHES, FLOOR PLANS, STAGING IDEAS.">
     </article>
     <article class="step">
-      <div class="step-text"><h3>SIDE-BY-SIDE</h3><p>Overview CAMERA ANGLES, SKETCHES and REFERENCES associated with each shot — all in one screen. (Category names are editable)</p></div>
-      <img src="/img/wf/12.jpg" srcset="/img/wf/12-1200.jpg 1200w, /img/wf/12.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SIDE-BY-SIDE">
+      <div class="step-text"><h3>SIDE-BY-SIDE VIEW</h3><p>Overview CAMERA ANGLES, SKETCHES and REFERENCES associated with each shot — all in one screen. (Category names are editable)</p></div>
+      <img src="/img/wf/12.jpg" srcset="/img/wf/12-1200.jpg 1200w, /img/wf/12.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SIDE-BY-SIDE VIEW">
     </article>
     <article class="step">
-      <div class="step-text"><h3>Load REFERENCES</h3><p>Just drop in the pictures you want to find instantly — moods, props, or post-production ideas. Connect them only to the shots they concern.</p></div>
+      <div class="step-text"><h3>Load REFERENCES</h3><p>Just drop in moods, props, or post-production ideas — pictures you want to find instantly — and connect them only to the shots they concern.</p></div>
       <img src="/img/wf/13.jpg" srcset="/img/wf/13-1200.jpg 1200w, /img/wf/13.jpg 1286w" sizes="(max-width: 1148px) 81vw, 891px" width="1286" height="849" loading="lazy" decoding="async" alt="Load REFERENCES">
     </article>
     <article class="step">
@@ -208,8 +213,8 @@ if(window.navigator.standalone || window.matchMedia('(display-mode: standalone)'
       <img src="/img/wf/14.jpg" srcset="/img/wf/14-1200.jpg 1200w, /img/wf/14.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SETUPS — COLOUR-TAG YOUR SHOTS">
     </article>
     <article class="step">
-      <div class="step-text"><h3>Each frame has its NEEDS</h3><p>Mark shooting days, unit, location, shooting direction, talent names, gear, post-production process… or rename each category to fit what your shoot needs.</p></div>
-      <img src="/img/wf/16.jpg" srcset="/img/wf/16-1200.jpg 1200w, /img/wf/16.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="Each frame has its NEEDS">
+      <div class="step-text"><h3>Each shot has its own “NEEDS”</h3><p>Mark the shooting day it belongs to, location, shooting direction, talent name, gear, the unit it will be shot by, post-production process… or rename each category to fit what your shoot needs.</p></div>
+      <img src="/img/wf/16.jpg" srcset="/img/wf/16-1200.jpg 1200w, /img/wf/16.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="Each shot has its own NEEDS">
     </article>
     <article class="step">
       <div class="step-text"><h3>GROUP frames by CUTDOWNS, SCENES, or LOCATIONS.</h3><p>Make groups of frames that belong to another edit, new location, or a scene. View only frames from selected groups, or arrange shooting orders for 2nd Unit separately.</p></div>

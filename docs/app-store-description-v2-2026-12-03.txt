@@ -1,34 +1,30 @@
-YOUR STORYBOARD - EDITABLE.
-SHOOT CAMERA ANGLES FOR EACH SHOT.
+YOUR STORYBOARD — EDITABLE.
+SHOOT CAMERA ANGLES FOR EACH FRAME.
 Framehow is a place to mentally put together your shoot during prep & recce and lets you keep an overview of your project on set.
 
-SYNCHRONISATION
-It syncs instantly across your tablet, desktop, and phone. Or work offline.
-
 WORKFLOW
-EXTRACT STORYBOARD — SHOOT CAMERA ANGLES FOR EACH SHOT ON RECCE — PREP — SHARE YOUR VISION — READY TO SHOOT
+Extract storyboard frames from PDF, load images, or sketch your story — shoot camera angles for each frame on recce — edit, draw & review in prep — share your vision with crew — ready to shoot.
 
-LOAD STORYBOARDS FROM PDFs, IMAGES, OR START DRAWING FROM SCRATCH.
+SYNCHRONISATION
+It syncs instantly across your iPad, desktop, and iPhone. Or work offline.
 
-EXTRACT STORYBOARD PICTURES FROM PDF
-Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions. You can manually adjust the results if needed.
+EXTRACT STORYBOARD FRAMES FROM PDF
+Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions (iPad & desktop only). You can manually adjust the results if needed. Extracted storyboards sync to all your devices.
 
 EDIT YOUR STORYBOARD
-Rearrange picture order, change frame numbers, edit text descriptions, or choose features that fit your workflow.
+Rearrange picture order, change frame numbers, edit text descriptions, draw, annotate, or choose features that fit your workflow.
 
 SHOOT CAMERA ANGLES — DIRECTLY TO YOUR STORYBOARD
-Find the shooting angles for your storyboard frames on the scout with your iPad or iPhone. Adjust the shooting ratio and exposure.
+Find the shooting angles for your frames on the location scout with iPad or iPhone. Adjust the aspect ratio and exposure.
 
 VIEW YOUR SHOOTING ANGLES
-Capture multiple versions for each frame — review and make a creative choice which to use later. Compare and rate your camera angles.
-
-DRAW AND WRITE DIRECTLY INTO YOUR CAMERA ANGLES.
+Capture multiple versions for each frame — review and make a creative choice which one to use later. Compare and rate your ideas.
 
 SWIPE BETWEEN STORYBOARD AND REAL SHOOTING ANGLES
-Access the shooting angles linked to each storyboard frame quickly by a simple SWIPE on tablet — see immediately how you planned a shot, where you want to shoot it, or which versions you intended to capture.
+Access the camera angles linked to each storyboard frame quickly by a simple SWIPE — see immediately how you planned a shot, where your camera points, or which versions you intended to shoot.
 
-ANNOTATE YOUR STORYBOARD FRAMES
-Draw and write into each frame separately.
+DRAW AND WRITE DIRECTLY INTO YOUR SHOTS.
+Annotate your storyboard frames. Draw and write into each frame separately.
 
 SKETCHES, FLOOR PLANS, STAGING IDEAS.
 Draw floor plans, camera moves, staging ideas, and actor positions.
@@ -37,13 +33,13 @@ SIDE-BY-SIDE VIEW
 Overview CAMERA ANGLES, SKETCHES and REFERENCES associated with each shot — all in one screen. (Category names are editable)
 
 LOAD REFERENCES
-Just drop in the pictures you want to find instantly — moods, props, or post-production ideas. Connect them only to the shots they concern.
+Just drop in moods, props, or post-production ideas — pictures you want to find instantly — and connect them only to the shots they concern.
 
-SETUPS - COLOUR-TAG YOUR SHOTS
+SETUPS — COLOUR-TAG YOUR SHOTS
 Assign colourful SETUPS to multiple frames at once — tag shots by location, camera position, gear, or your own categories, and link references only to specific shots you select.
 
-EACH FRAME HAS ITS NEEDS
-Mark shooting days, unit, location, shooting direction, talent names, gear, post-production process… or rename each category to fit what your shoot needs.
+EACH SHOT HAS ITS OWN "NEEDS"
+Mark the shooting day it belongs to, location, shooting direction, talent name, gear, the unit it will be shot by, post-production process… or rename each category to fit what your shoot needs.
 
 GROUP FRAMES BY CUTDOWNS, SCENES, OR LOCATIONS.
 Make groups of frames that belong to another edit, new location, or a scene. View only frames from selected groups, or arrange shooting orders for 2nd Unit separately.
