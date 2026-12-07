@@ -28,6 +28,8 @@ let _lastWidth: number = DEFAULT_DRAW_WIDTH;
 let _redo: { at: number; stroke: Stroke }[] = [];
 let _redoFor: Stroke[] | null = null;
 let _redoLen = -1;
+// Which way the screen was held when the big view opened (see closeFullscreen: a turn while it is open).
+let _openedWide: boolean | null = null;
 
 const fsCollapseSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/></svg>';
 
@@ -73,6 +75,7 @@ export function openFullscreen(
 ): void {
   if (document.querySelector('.fs-overlay')) return;
   _redo = []; _redoFor = null; _redoLen = -1;   // a view just opened has nothing to bring back
+  _openedWide = window.innerWidth > window.innerHeight;
   useStore.setState({ fsOverlayActive: { fid, vi: startVi, origin } });
   const s = state();
   const f = s.frames.find((x) => x.id === fid)!;
@@ -843,6 +846,30 @@ export function closeFullscreen(): void {
   // actually hold at the moment doRemove runs, rather than reasoning about it.
   const s = state();
   const fsInfo = s.fsOverlayActive;
+  // THE PHONE WAS TURNED WHILE THE BIG VIEW WAS OPEN (7 Dec, Roman's iPhone:
+  // opened upright, turned to draw with more room, closed — "the scroll does
+  // not land on that card but somewhere above"). The page behind is laid out
+  // anew by the turn while it is covered, and nothing put the card back in
+  // sight; the view then shrank towards a card that was off the screen.
+  // ONLY after a turn: the page is put on the card while the view still covers
+  // it, so the view shrinks into the card and that is where the eye is left.
+  // A close with no turn is untouched — the page stands where it stood.
+  const turned = _openedWide !== null && _openedWide !== (window.innerWidth > window.innerHeight);
+  _openedWide = null;
+  const cardInSight = (when: string, always: boolean): void => {
+    const el = fsInfo ? findSourceCard(fsInfo.fid, fsInfo.origin) : null;
+    if (!el) { trace(`big view: turned while open — no card found to go back to (${when})`); return; }
+    const b = el.getBoundingClientRect();
+    const seen = b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= window.innerWidth;
+    if (seen && !always) { trace(`big view: turned while open — the card is in sight ${when} (top ${Math.round(b.top)})`); return; }
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' });
+    const a = el.getBoundingClientRect();
+    trace(`big view: turned while open — the page is put on the card ${when}: its top was ${Math.round(b.top)}, now ${Math.round(a.top)} (screen ${window.innerWidth}×${window.innerHeight})`);
+  };
+  if (turned) {
+    document.body.style.overflow = '';      // the lock would hold the page still; it goes in a moment anyway
+    cardInSight('before the view closes', true);
+  }
   // RESCUE STROKES FROM A REPLACED VERSION (13 Oct) — before anything is torn down.
   overlay.querySelectorAll('canvas').forEach((c) => {
     const rescue = (c as HTMLCanvasElement & { __fhRescue?: () => void }).__fhRescue;
@@ -928,6 +955,8 @@ export function closeFullscreen(): void {
     resetToolbarState();
     const renderAll = (window as any).__fh_renderAll;
     if (renderAll) renderAll();
+    // The page was drawn again just now; if that moved the card out of sight, it is brought back once.
+    if (turned) requestAnimationFrame(() => requestAnimationFrame(() => cardInSight('after the page was drawn again', false)));
     void flushSyncNow(); // DRW-5: close fullscreen canvas → end of drawing session
   };
 

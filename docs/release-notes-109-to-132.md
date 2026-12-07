@@ -885,7 +885,11 @@ What is in it:
 - THE BIG VIEW (DRAW) IS SHARP (Roman on the iPad, 7 Dec: the photo under the drawing was soft, "even the drawing is poor", "a circle has many edges"). (1) The big view's surface gets the pixels it covers on the screen, up to 2400 on the long side (was 960, stretched ~2.5× on an iPad); photo and lines are painted fine. (2) Lines are joined by curves through the saved points; a real corner (more than ~60°) stays a corner. (3) A stroke is repainted round the moment the pen lifts. Saved points, widths and texts stay on the picture's own grid — no storage change, old drawings sharpen too, other devices unaffected. CARDS are unchanged (many per page; a card is about as many pixels as its surface). Log line: "drawing: the big view's surface is W×H".
 - The simulator checks on every stroke it draws that the big view was made fine and that the points were saved on the grid.
 
-## v5.0.363 · #915 (next)
-What is in it so far (files only):
+## v5.0.363 · #915 — ON DEV (run 877, 7 Dec 22:51, "Dev is up"; 13 passed incl. test 89 redo. Run 876 at 22:39 deployed the same version but its tests had started before redo was in the files — I edited during that run without knowing it was going; 877 is the clean one.) GO-BACK POINT before the turn fix: git 108de1a and framehow-react-versions/v5.0.363.
+What is in it:
 - THE THREE PENS ARE THE SAME ON EVERY PICTURE, AND FINER (Roman, 7 Dec): a pen is a share of the picture's long side, not 6/12/24 units on whatever grid the picture has (a PDF crop's grid is its own size, so the same pen was thin on one frame and fat on the next). Sizes as he chose them, seen in the big view on his iPad: thin 4 points, middle 8, thick 14 (= 3.5 / 7 / 12 on a 960 grid; were 6 / 12 / 24). Lines already drawn keep their width.
 - REDO IN THE BIG DRAW VIEW (Roman, 7 Dec): a second arrow next to undo (title "Redo"), grey when there is nothing to bring back. Brings back what undo took, one line per press; a new line, a rubbed-out line, another version or closing the view lets the undone lines go. Cards are unchanged (their undo restores the whole card). Test 89.
+
+## v5.0.364 · #916 (next)
+What is in it so far (files only):
+- THE BIG VIEW, CLOSED AFTER THE PHONE WAS TURNED, LEAVES YOU ON YOUR CARD (Roman's iPhone, 7 Dec: opened upright, turned, closed — the page stood somewhere above the card). Only after a turn: the page is put on the card while the view still covers it, the view shrinks into it; checked once more after the page is drawn again. A close without a turn is untouched. Log: "big view: turned while open — …".
