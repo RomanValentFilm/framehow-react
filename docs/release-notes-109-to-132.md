@@ -863,4 +863,12 @@ What is in it:
 ## v5.0.358 · #910 — LIVE (run 870, 7 Dec 14:28, "Dev AND LIVE are up"; after FULL RUN 869 on 4 Dec: 201 passed, 6 skipped, 0 red; test 88: unsent work on the server 0.2 s after the app was opened)
 What is in it: the same as v5.0.357 (unsent work goes up when the app is opened again). No other app change.
 
-## v5.0.359 · #911 (next)
+## v5.0.359 · #911 — ON DEV (run 872, 7 Dec 16:51, "Dev is up"; tests skipped — log lines only)
+What is in it:
+- LOG LINES ONLY: "keyboard: shell says WILL SHOW / DID SHOW / WILL HIDE / DID HIDE — height …" and "keyboard: cursor went into …". No behaviour change.
+- READ FROM THEM (Roman's iPad, test build on dev, 16:53–16:55): big keyboard → height 422, the WRITE box moves 311 → 100 (works). Small floating keyboard (after a pencil tap) → height 0, nothing to make room for (correct). The fault is the small keyboard itself: iPadOS Scribble state, known for web content (Apple forum 848865), not the app's layout.
+
+## v5.0.360 · #912 (next)
+What is in it so far (files only):
+- Log: the shell's own words ("shell: …") from FramehowViewController.swift.
+- iOS SHELL (Xcode build, not a web deploy): A TRY — handwriting into text fields refused on the web view (own UIScribbleInteraction saying no + WebKit's indirect one taken off), renewed each time the keyboard comes; log line "shell: keyboard comes — iPadOS expects the pencil: YES/no · keyboard WxH". NOT compiled here, NOT proven.

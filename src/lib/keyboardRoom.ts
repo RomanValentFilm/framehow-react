@@ -294,6 +294,8 @@ export function keepBoxesAboveTheKeyboard(): void {
     trace(`keyboard: shell says ${what}${e ? ` — height ${e?.keyboardHeight ?? 'none'}` : ''} · window ${window.innerWidth}x${window.innerHeight} · visible ${Math.round(vv.height)} high from ${Math.round(vv.offsetTop)} · `
       + (r ? `typing in ${a!.tagName.toLowerCase()}${a!.id ? '#' + a!.id : ''} at ${Math.round(r.top)}–${Math.round(r.bottom)}${overlayOf(a) ? ' (in a box)' : ' (on the page)'}` : 'no field has the cursor'));
   };
+  // The shell's own words (FramehowViewController.swift, 7 Dec): written to the log as they come.
+  window.addEventListener('fhShellSays', (e: any) => trace(`shell: ${String(e?.detail ?? '')}`));
   window.addEventListener('keyboardWillShow', (e: any) => { said('WILL SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
   window.addEventListener('keyboardDidShow', (e: any) => { said('DID SHOW', e); setShellKeyboardHeight(e?.keyboardHeight ?? null); });
   window.addEventListener('keyboardWillHide', () => { said('WILL HIDE'); setShellKeyboardHeight(null); });
