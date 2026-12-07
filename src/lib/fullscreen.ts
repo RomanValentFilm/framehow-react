@@ -30,6 +30,8 @@ let _redoFor: Stroke[] | null = null;
 let _redoLen = -1;
 // Which way the screen was held when the big view opened (see closeFullscreen: a turn while it is open).
 let _openedWide: boolean | null = null;
+// Set by ANY turn while it is open — also one that is turned back again (Roman, 7 Dec: "not always... when I do 2 turns").
+let _turnedWhileOpen = false;
 
 const fsCollapseSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/></svg>';
 
@@ -76,6 +78,7 @@ export function openFullscreen(
   if (document.querySelector('.fs-overlay')) return;
   _redo = []; _redoFor = null; _redoLen = -1;   // a view just opened has nothing to bring back
   _openedWide = window.innerWidth > window.innerHeight;
+  _turnedWhileOpen = false;
   useStore.setState({ fsOverlayActive: { fid, vi: startVi, origin } });
   const s = state();
   const f = s.frames.find((x) => x.id === fid)!;
@@ -788,7 +791,10 @@ export function openFullscreen(
   // Listen for camera capture refresh
   window.addEventListener('fs-refresh', onFsRefresh);
 
+  let heldWide = window.innerWidth > window.innerHeight;
   function onResize() {
+    const wideNow = window.innerWidth > window.innerHeight;
+    if (wideNow !== heldWide) { heldWide = wideNow; _turnedWhileOpen = true; }
     const { dw, dh } = calcSize();
     const wrap = overlay.querySelector('.fs-canvas-wrap') as HTMLElement | null;
     const cvs = overlay.querySelector('canvas') as HTMLCanvasElement | null;
@@ -854,10 +860,22 @@ export function closeFullscreen(): void {
   // ONLY after a turn: the page is put on the card while the view still covers
   // it, so the view shrinks into the card and that is where the eye is left.
   // A close with no turn is untouched — the page stands where it stood.
-  const turned = _openedWide !== null && _openedWide !== (window.innerWidth > window.innerHeight);
+  // Turned once, or turned and turned back: each turn lays the page out anew
+  // (his log: "turn to portrait … scroll: centre on 9" while frame 10 was open).
+  const turned = _turnedWhileOpen || (_openedWide !== null && _openedWide !== (window.innerWidth > window.innerHeight));
   _openedWide = null;
+  _turnedWhileOpen = false;
   const cardInSight = (when: string, always: boolean): void => {
-    const el = fsInfo ? findSourceCard(fsInfo.fid, fsInfo.origin) : null;
+    // The turn may have changed the view (a phone turned upright goes to a single
+    // strip): the shot's card is looked for where the view came from first, then
+    // wherever the shot is on the page now.
+    let el = fsInfo ? findSourceCard(fsInfo.fid, fsInfo.origin) : null;
+    if (!el && fsInfo) {
+      for (const sel of [`.frame-card[data-mfid="${fsInfo.fid}"]`, `.frame-card[data-vfid="${fsInfo.fid}"]`, `.grid3x2-card-wrap[data-g3fid="${fsInfo.fid}"]`, `[data-ofid="${fsInfo.fid}"]`]) {
+        const c = Array.from(document.querySelectorAll(sel)).find((x) => (x as HTMLElement).offsetParent) as HTMLElement | undefined;
+        if (c) { el = c; break; }
+      }
+    }
     if (!el) { trace(`big view: turned while open — no card found to go back to (${when})`); return; }
     const b = el.getBoundingClientRect();
     const seen = b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= window.innerWidth;
@@ -868,7 +886,7 @@ export function closeFullscreen(): void {
   };
   if (turned) {
     document.body.style.overflow = '';      // the lock would hold the page still; it goes in a moment anyway
-    cardInSight('before the view closes', true);
+    cardInSight('before the view closes', false);   // the turn itself put the page on this shot (view.ts); only if that did not hold
   }
   // RESCUE STROKES FROM A REPLACED VERSION (13 Oct) — before anything is torn down.
   overlay.querySelectorAll('canvas').forEach((c) => {

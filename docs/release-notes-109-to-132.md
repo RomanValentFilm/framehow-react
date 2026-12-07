@@ -890,6 +890,11 @@ What is in it:
 - THE THREE PENS ARE THE SAME ON EVERY PICTURE, AND FINER (Roman, 7 Dec): a pen is a share of the picture's long side, not 6/12/24 units on whatever grid the picture has (a PDF crop's grid is its own size, so the same pen was thin on one frame and fat on the next). Sizes as he chose them, seen in the big view on his iPad: thin 4 points, middle 8, thick 14 (= 3.5 / 7 / 12 on a 960 grid; were 6 / 12 / 24). Lines already drawn keep their width.
 - REDO IN THE BIG DRAW VIEW (Roman, 7 Dec): a second arrow next to undo (title "Redo"), grey when there is nothing to bring back. Brings back what undo took, one line per press; a new line, a rubbed-out line, another version or closing the view lets the undone lines go. Cards are unchanged (their undo restores the whole card). Test 89.
 
-## v5.0.364 · #916 (next)
-What is in it so far (files only):
+## v5.0.364 · #916 — ON DEV (run 878, 7 Dec 22:56, "Dev is up"; 3 big-view tests passed incl. new test 90; NOT live — needs a full run)
+What is in it:
 - THE BIG VIEW, CLOSED AFTER THE PHONE WAS TURNED, LEAVES YOU ON YOUR CARD (Roman's iPhone, 7 Dec: opened upright, turned, closed — the page stood somewhere above the card). Only after a turn: the page is put on the card while the view still covers it, the view shrinks into it; checked once more after the page is drawn again. A close without a turn is untouched. Log: "big view: turned while open — …".
+
+## v5.0.365 · #917 (next)
+What is in it so far (files only):
+- THE CAUSE, FOUND IN RUN 880 (test 90 red: after two turns the card stood at 1972 on a 390-high screen) AND IN ROMAN'S LOG ("scroll: centre on 9" with frame 10 open): on every turn the page re-centres, seven times in 1.2 s, on the card that was nearest the MIDDLE of the screen before — not on the shot of the open big view; the last of those can land after the view has closed. Now a turn with the big view open sends the page to that view's shot (view.ts), and says so in the log. The step at closing stays as a second check, acting only if the card is not in sight.
+- Big view and turns: ANY turn while it is open counts, also one that is turned back again (Roman: "not always... when I do 2 turns"). Test 90 has the two-turn case.

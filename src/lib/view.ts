@@ -1262,7 +1262,14 @@ export function handleOrientationFlip(): void {
   // Use centerFid captured BEFORE the layout started shifting
   // (set by _updateCenterFid() in the resize/orientationchange handler)
   // The shot just photographed, until the person touches or scrolls (camera).
-  const fid = (window as any)._camLandFid || state().centerFid;
+  // THE BIG VIEW IS OPEN (7 Dec, Roman's iPhone log: every turn said "scroll:
+  // centre on 9" while he was drawing on frame 10): the page behind is put on
+  // the shot of the big view, not on whichever card happened to be nearest the
+  // middle before — that is the card the view closes into.
+  const inBigView = state().fsOverlayActive?.fid;
+  if (inBigView != null) trace(`turn with the big view open: the page behind goes to shot ${inBigView} (the middle card was ${state().centerFid ?? 'none'})`);
+  const fid = (window as any)._camLandFid || (inBigView != null ? String(inBigView) : state().centerFid);
+  if (inBigView != null) useStore.setState({ centerFid: String(inBigView) });
   const isPhone = Math.min(newW, newH) <= 430;
   const isPhonePortrait = isPhone && newH > newW;
   if (isPhonePortrait) {
