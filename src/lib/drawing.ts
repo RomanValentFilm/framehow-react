@@ -104,6 +104,25 @@ export function tracePath(ctx: { moveTo(x: number, y: number): void; lineTo(x: n
 // about as many pixels on the screen as its surface has.
 const SURFACE_LONG_SIDE = 2400;
 
+/**
+ * THE THREE PENS ARE THE SAME ON EVERY PICTURE (7 Dec, Roman: "are the lines
+ * different width in every project depending on the size of the extracted
+ * frames?" — they were: a pen was 6 units on whatever grid the picture had, so
+ * a big PDF crop got a hair line and a small one a fat one). A pen is now a
+ * SHARE of the picture's long side. His sizes, as they look in the big view on
+ * his iPad: thin 4 points, middle 8, thick 14 — which is 3.5, 7 and 12 units
+ * on a 960 grid (they were 6, 12 and 24). The toolbar still names the pens
+ * 6 / 12 / 24; that is only which button is pressed. Lines already drawn keep
+ * the width they were saved with.
+ */
+const PEN_ON_960: Record<number, number> = { 6: 3.5, 12: 7, 24: 12 };
+export function penWidth(cvs: HTMLCanvasElement, pen: number | undefined): number {
+  const g = surfaceGrid(cvs);
+  const on960 = PEN_ON_960[pen ?? 6] ?? PEN_ON_960[6];
+  const long = Math.max(g.w, g.h) || 960;
+  return Math.max(0.5, Math.round(on960 * (long / 960) * 100) / 100);
+}
+
 /** The picture's own grid — what points and widths are measured on. */
 export function surfaceGrid(cvs: HTMLCanvasElement): { w: number; h: number } {
   const w = Number(cvs.dataset.fhGridW), h = Number(cvs.dataset.fhGridH);
@@ -441,7 +460,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     }
     isDrawing = true;
     useStore.setState({ drawingInProgress: true });
-    cur = { color: s.penColor || COLORS[0], width: s.drawWidth[fid] || 6, points: [getPos(e)] };
+    cur = { color: s.penColor || COLORS[0], width: penWidth(cvs, s.drawWidth[fid]), points: [getPos(e)] };
   }
   function move(e: MouseEvent | TouchEvent): void {
     // Eraser drag: erase any stroke the pointer passes over
@@ -577,7 +596,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     }
     isDrawing = true;
     useStore.setState({ drawingInProgress: true });
-    cur = { color: s.penColor || COLORS[0], width: s.drawWidth[fid] || 6, points: [getPos(e)] };
+    cur = { color: s.penColor || COLORS[0], width: penWidth(cvs, s.drawWidth[fid]), points: [getPos(e)] };
   }
   function move(e: MouseEvent | TouchEvent): void {
     // Eraser drag: erase any stroke the pointer passes over

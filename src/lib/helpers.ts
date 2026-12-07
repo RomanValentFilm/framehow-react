@@ -191,7 +191,7 @@ export function starHTML(fid: number, vi: number, strip: StripType = 'ver'): str
   return `<div class="star-btn ${upright ? 'star-col' : 'star-row'}" ${attrs}>${levels}</div>`;
 }
 
-export function drawToolbarHTML(fid: number, attrName: string, attrVal: string | number): string {
+export function drawToolbarHTML(fid: number, attrName: string, attrVal: string | number, withRedo = false): string {
   const s = state();
   const chosenColor = s.penColor || COLORS[0];   // one pen (#336)
   const chosenWidth = s.drawWidth[fid] || 6;
@@ -215,7 +215,12 @@ export function drawToolbarHTML(fid: number, attrName: string, attrVal: string |
   const eraser = `<div class="eraser-btn${isEraser ? ' selected' : ''}" data-eraser="1" ${attrName}="${attrVal}" title="Eraser">${eraserSVG}</div>`;
   const undoSVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 19v-2h7.1c1.15 0 2.13-.4 2.93-1.2.8-.8 1.2-1.78 1.2-2.93s-.4-2.13-1.2-2.93c-.8-.8-1.78-1.2-2.93-1.2H7.83l2.59 2.59L9 12.74 4 7.74l5-5 1.41 1.41L7.83 6.74H14.1c1.71 0 3.16.6 4.36 1.8s1.8 2.65 1.8 4.36-.6 3.16-1.8 4.36-2.65 1.8-4.36 1.8H7Z"/></svg>`;
   const undo = `<div class="draw-undo-btn" data-drawundo="1" ${attrName}="${attrVal}" title="Undo">${undoSVG}</div>`;
-  return `${dots}<div class="draw-sep"></div>${thicks}<div class="draw-sep"></div>${eraser}<div class="draw-sep"></div>${undo}`;
+  // REDO (7 Dec, Roman) — in the big DRAW view only: the undo arrow, mirrored.
+  // Grey until undo has taken a line away.
+  const redo = withRedo
+    ? `<div class="draw-redo-btn disabled" data-drawredo="1" ${attrName}="${attrVal}" title="Redo">${undoSVG.replace('<svg ', '<svg style="transform:scaleX(-1)" ')}</div>`
+    : '';
+  return `${dots}<div class="draw-sep"></div>${thicks}<div class="draw-sep"></div>${eraser}<div class="draw-sep"></div>${undo}${redo}`;
 }
 
 export function defaultTableData(): TableData {

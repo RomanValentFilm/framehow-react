@@ -589,6 +589,12 @@
   @media (hover:hover){.draw-undo-btn:hover{background:var(--surface2);color:#fff;}}
   .draw-undo-btn:active{color:#fff;}
   .draw-undo-btn svg{display:block;}
+  /* REDO in the big DRAW view (7 Dec): the same button as undo, grey when there is nothing to bring back */
+  .draw-redo-btn{width:24px;height:24px;cursor:pointer;border:2px solid transparent;border-radius:4px;flex-shrink:0;background:transparent;display:flex;align-items:center;justify-content:center;transition:border-color .1s,background .1s,opacity .15s;padding:0;color:rgba(255,255,255,.6);}
+  @media (hover:hover){.draw-redo-btn:hover{background:var(--surface2);color:#fff;}}
+  .draw-redo-btn:active{color:#fff;}
+  .draw-redo-btn svg{display:block;}
+  .draw-redo-btn.disabled{opacity:.3;pointer-events:none;}
   .color-label{font-size:10px;font-family:var(--mono);color:var(--text-faint);margin-right:4px;}
   .exp-title{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:10px;font-family:var(--mono);}
   /* THE BAR, ONE DESIGN, TWO PLACES (16 Nov, Roman): thin red line, small white

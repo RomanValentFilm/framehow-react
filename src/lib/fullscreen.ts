@@ -3,7 +3,7 @@
 
 import { COLORS, state, useStore, bumpRenderTick } from '../store/state';
 import { openLoadPicturesSheet } from './loadPictures';
-import type { StripType } from '../store/state';
+import type { StripType, Stroke } from '../store/state';
 import { drawToolbarHTML, starHTML, toggleStar, setVersionStars, getStripVersions, stripTabPrefix, stripScrollId, ensureStripVersions, getStripActiveTab, setStripActiveTab, versionRemoved, addNewStripVersion, relabelStripVersions, revealActiveVersionTab, followVersion, liveVersionFor } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing, snapshotFrame } from './drawing';
 import { resetToolbarState } from './view';
@@ -24,6 +24,10 @@ const DEFAULT_DRAW_WIDTH = 12;        // middle thickness
 // about — that was half of why the pen kept changing (#336). The one pen
 // colour now lives in the store, with everything else.
 let _lastWidth: number = DEFAULT_DRAW_WIDTH;
+// What undo took away in the open big view, to be brought back by redo (see wireEvents).
+let _redo: { at: number; stroke: Stroke }[] = [];
+let _redoFor: Stroke[] | null = null;
+let _redoLen = -1;
 
 const fsCollapseSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 14h6v6M20 10h-6V4M10 14l-7 7M14 10l7-7"/></svg>';
 
@@ -68,6 +72,7 @@ export function openFullscreen(
   fromGrid = false,
 ): void {
   if (document.querySelector('.fs-overlay')) return;
+  _redo = []; _redoFor = null; _redoLen = -1;   // a view just opened has nothing to bring back
   useStore.setState({ fsOverlayActive: { fid, vi: startVi, origin } });
   const s = state();
   const f = s.frames.find((x) => x.id === fid)!;
@@ -147,7 +152,7 @@ export function openFullscreen(
     // Draw-only mode: just the drawing toolbar, no mode buttons
     if (drawOnly) {
       return `<div class="fs-bottom-bar">
-        <div class="color-row fs-color-row">${drawToolbarHTML(fid, 'data-fsfid', fid)}</div>
+        <div class="color-row fs-color-row">${drawToolbarHTML(fid, 'data-fsfid', fid, true)}</div>
       </div>`;
     }
 
@@ -163,7 +168,7 @@ export function openFullscreen(
         <button class="fs-mode-btn${writeActive}" data-fsmode="write"${disabledAttr}>WRITE</button>
       </div>
       ${!isMain ? `<button class="fs-util-btn" data-fsutil="hide"${disabledAttr}>Hide</button>` : ''}
-      <div class="color-row fs-color-row" style="${fsMode === 'draw' && !isHidden ? '' : 'display:none;'}">${drawToolbarHTML(fid, 'data-fsfid', fid)}</div>
+      <div class="color-row fs-color-row" style="${fsMode === 'draw' && !isHidden ? '' : 'display:none;'}">${drawToolbarHTML(fid, 'data-fsfid', fid, true)}</div>
     </div>`;
   }
 
@@ -564,18 +569,63 @@ export function openFullscreen(
           dd.classList.toggle('selected', !on && (dd as HTMLElement).dataset.tw === tw));
       })
     );
+    // REDO (7 Dec, Roman: "we have undo, but no redo"). Undo takes the last
+    // line away; redo brings back what undo took, one line per press, in the
+    // order they left. The lines taken away are kept only while they can still
+    // be put back as they were: a new line, a rubbed-out one, a text, another
+    // version or a fetch that replaced the drawing makes the count or the list
+    // differ from what undo left — and then they are let go.
+    const redoGood = (strokes: Stroke[] | null | undefined): boolean =>
+      !!strokes && _redo.length > 0 && _redoFor === strokes && strokes.length === _redoLen;
+    const showRedo = (): void => {
+      const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
+      const ok = redoGood(strokes);
+      if (!ok && _redo.length) { _redo = []; _redoFor = null; }
+      overlay.querySelectorAll('.draw-redo-btn').forEach((b) => b.classList.toggle('disabled', !ok));
+    };
+    showRedo();
+    // A line drawn or rubbed out changes the count; looked at right after the pen lifts.
+    const afterPen = (): void => { setTimeout(showRedo, 0); };
+    overlay.querySelectorAll('canvas').forEach((c) => {
+      c.addEventListener('mouseup', afterPen);
+      c.addEventListener('touchend', afterPen);
+    });
+    overlay.querySelectorAll('.draw-redo-btn').forEach((d) =>
+      d.addEventListener('click', () => {
+        const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
+        if (!redoGood(strokes)) { showRedo(); return; }
+        const back = _redo.pop()!;
+        strokes!.splice(Math.min(back.at, strokes!.length), 0, back.stroke);
+        _redoLen = strokes!.length;
+        if (!isMain && ver && ver.type === 'empty') ver.type = 'drawing';
+        const cvs = overlay.querySelector('canvas') as HTMLCanvasElement | null;
+        if (cvs) {
+          if (isMain) restoreMainCanvas(cvs, f);
+          else if (ver) restoreCanvas(cvs, ver);
+        }
+        if (f.serverFrameId) markFrameDirty(f.serverFrameId);
+        stampChangedContent();
+        bumpRenderTick();
+        showRedo();
+      })
+    );
     // Undo button — remove last drawn stroke
     overlay.querySelectorAll('.draw-undo-btn').forEach((d) =>
       d.addEventListener('click', () => {
         const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
         if (!strokes || strokes.length === 0) return;
+        if (!redoGood(strokes)) { _redo = []; }
         // Find last non-text stroke and remove it
         for (let i = strokes.length - 1; i >= 0; i--) {
           if (strokes[i].type !== 'text') {
+            _redo.push({ at: i, stroke: strokes[i] });
             strokes.splice(i, 1);
             break;
           }
         }
+        _redoFor = strokes;
+        _redoLen = strokes.length;
+        showRedo();
         // Draw what is left. The canvas is the same one and is already being
         // listened to — asking again is what made every stroke be recorded
         // twice, then three times, then four (#334).
