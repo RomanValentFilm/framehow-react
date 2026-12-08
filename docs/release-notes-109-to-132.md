@@ -903,5 +903,9 @@ What is in it:
 What is in it:
 - PENS FINAL (Roman, 7 Dec late: "4,9,15"): thin 4, middle 9, thick 15 points in the big view on the iPad = 3.5 / 7.6 / 12.6 on a 960 grid (dev v5.0.365 has 4 / 8 / 14).
 
-## v5.0.367 · #919 (next)
-Nothing new — the full run 883 is on exactly the code of v5.0.366.
+## v5.0.367 · #919 — LIVE (run 884, 8 Dec, "Dev AND LIVE are up"; after FULL RUN 883: 203 passed, 6 skipped, 0 red)
+Live now, all from 7 Dec: unsent-work log lines, keyboard room from the shell's measure, sharp big DRAW view, round lines, pens 4/9/15 the same on every picture, redo in the big view, turn with the big view open keeps the page on the card. No code change after v5.0.366.
+
+## v5.0.368 · #920 (next)
+What is in it so far (files only):
+- THE FULL SCREEN VIEW SHRINKS INTO ITS CARD ON CLOSING (Roman, 8 Dec: "I want the animation also when closing full screen view … so the user knows where he/she is"). Like DRAW, 0.18 s. Into the card of the shot the viewer is on at that moment; if that card is not on the screen the page is put on it first, behind the viewer (his choice A). Only the person's own closing (tap, button, Escape); the library's viewer (no card) and programmatic closes are as before. maxView.ts closeMaxView(animate). Test 46 checks the log line and that the card is on the screen.

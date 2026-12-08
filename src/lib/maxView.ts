@@ -147,13 +147,13 @@ function openFromCanvas(cvs: HTMLCanvasElement | HTMLImageElement): void {
   if (!shot) return;
   _leftOn.clear();                 // (a new viewing: no shot has been left yet)
   trace(`max screen: shot ${shot.shotNo}, ${shot.items.length} picture(s), opens on ${shot.items[shot.index].label || 'main'}`);
-  openMaxView(shot.items, shot.index, shot.onClose, shot.fileBase, shot.other);
+  openMaxView(shot.items, shot.index, shot.onClose, shot.fileBase, shot.other, shot.card);
 }
 
 /** What the viewer shows for one card: its pictures, where to start, what to
  *  do with the card when the viewer leaves it — and the way to the shot above
  *  or below. `arriving` = come here from another shot (up / down). */
-type Shot = { items: Item[]; index: number; onClose: (it: Item, moved: boolean) => void; fileBase: string; shotNo: number;
+type Shot = { items: Item[]; index: number; onClose: (it: Item, moved: boolean) => void; fileBase: string; shotNo: number; card: HTMLElement;
   other: (dir: 1 | -1) => Shot | null };
 
 // STORY GRID, STEP 1 (Roman, 12 Nov): "when we are in the max screen, we can
@@ -255,7 +255,7 @@ function shotOf(card: HTMLElement, arriving: boolean): Shot | null {
   const fileBase = `${(getCurrentProject().name || 'Framehow').replace(/[\\/:*?"<>|]+/g, ' ').trim()} – shot ${shotNo}`;
   const came = start;
   return {
-    items, index: start, fileBase, shotNo, other,
+    items, index: start, fileBase, shotNo, other, card,
     onClose: (it, moved) => {
       // (the page goes to the shot the viewer was left on, when it is another one)
       if (arriving) card.scrollIntoView({ block: 'center' });
@@ -376,7 +376,8 @@ export function maxViewKeepsTheClockAway(): void {
 }
 
 export function openMaxView(items: Item[], index: number, onClose?: (it: Item, moved: boolean) => void, fileBase = 'Framehow',
-                            otherShot?: (dir: 1 | -1) => { items: Item[]; index: number; onClose: (it: Item, moved: boolean) => void; fileBase: string; shotNo: number; other: (dir: 1 | -1) => unknown } | null): void {
+                            otherShot?: (dir: 1 | -1) => { items: Item[]; index: number; onClose: (it: Item, moved: boolean) => void; fileBase: string; shotNo: number; other: (dir: 1 | -1) => unknown } | null,
+                            card?: HTMLElement | null): void {
   closeMaxView();
   void import('./tracking').then((m) => m.fhUsed('max_view_opened'));
   let i = Math.max(0, Math.min(index, items.length - 1));
@@ -484,6 +485,7 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
     onClose?.(items[i], i !== startI);
     trace(`max screen: ${d === 1 ? 'down' : 'up'} to shot ${there.shotNo} — opens on ${there.items[there.index].label || 'main'}`);
     items = there.items; onClose = there.onClose; fileBase = there.fileBase;
+    card = (there as { card?: HTMLElement }).card ?? null;   // the closing shrinks into THIS shot's card
     otherShot = there.other as typeof otherShot;
     i = Math.max(0, Math.min(there.index, items.length - 1));
     startI = i;
@@ -591,7 +593,7 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
       const now = Date.now();
       if (now - lastTap < 320) { scale = 1; tx = 0; ty = 0; apply(); lastTap = 0; return; }   // double tap: fit
       lastTap = now;
-      if (scale === 1 && mayClose()) setTimeout(() => { if (lastTap === now && mayClose()) closeMaxView(); }, 330);   // single tap, not zoomed: close
+      if (scale === 1 && mayClose()) setTimeout(() => { if (lastTap === now && mayClose()) closeMaxView(true); }, 330);   // single tap, not zoomed: close
     }
   });
   // Mouse / trackpad: wheel zooms, drag moves, click closes when not zoomed.
@@ -616,9 +618,9 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
     const dx = e.clientX - mdrag.x; const moved = mdrag.moved; mdrag = null;
     if ((e.target as HTMLElement).closest('.max-close')) return;
     if (scale === 1 && Math.abs(dx) > 50) { go(dx < 0 ? 1 : -1); return; }
-    if (!moved && scale === 1) closeMaxView();
+    if (!moved && scale === 1) closeMaxView(true);
   });
-  root.querySelector('.max-close')!.addEventListener('click', (e) => { e.stopPropagation(); closeMaxView(); });
+  root.querySelector('.max-close')!.addEventListener('click', (e) => { e.stopPropagation(); closeMaxView(true); });
   ([[prevBtn, -1], [nextBtn, 1]] as [HTMLButtonElement, number][]).forEach(([b, d]) => {
     ['touchstart', 'touchend', 'mousedown', 'mouseup'].forEach((ev) => b.addEventListener(ev, (e) => { e.stopPropagation(); if (ev.startsWith('touch')) lastTouch = Date.now(); }, { passive: true }));
     b.addEventListener('click', (e) => { e.stopPropagation(); go(d); });
@@ -628,7 +630,7 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
     b.addEventListener('click', (e) => { e.stopPropagation(); goShot(d); });
   });
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') closeMaxView();
+    if (e.key === 'Escape') closeMaxView(true);
     if (e.key === 'ArrowRight') go(1);
     if (e.key === 'ArrowLeft') go(-1);
     if (e.key === 'ArrowDown') { e.preventDefault(); goShot(1); }
@@ -640,16 +642,62 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
   window.addEventListener('resize', onResize);
   (root as HTMLElement & { __fhResize?: () => void }).__fhResize = onResize;
   (root as HTMLElement & { __fhClose?: () => void }).__fhClose = () => onClose?.(items[i], i !== startI);
+  (root as HTMLElement & { __fhCard?: () => HTMLElement | null }).__fhCard = () => card ?? null;
 }
 
-export function closeMaxView(): void {
+/**
+ * CLOSING SHRINKS THE PICTURE INTO ITS CARD (8 Dec, Roman: "I want the animation
+ * also when closing full screen view … so the user knows where he/she is").
+ *
+ * As the DRAW view does: the picture goes into the card of the shot the viewer
+ * is on AT THAT MOMENT — after going up or down, that is another card than the
+ * one it was opened from. If that card is not on the screen, the page is put
+ * on it first, behind the viewer, and the picture shrinks into it.
+ *
+ * `animate` is true only for the person's own closing (tap, the button,
+ * Escape). Everything else that closes the viewer — opening it anew, the
+ * camera, the library, which has no card — closes at once, as before.
+ */
+export function closeMaxView(animate = false): void {
   if (!_root) return;
-  const r = _root as HTMLElement & { __fhKey?: (e: KeyboardEvent) => void; __fhResize?: () => void; __fhClose?: () => void };
+  const r = _root as HTMLElement & { __fhKey?: (e: KeyboardEvent) => void; __fhResize?: () => void; __fhClose?: () => void; __fhCard?: () => HTMLElement | null };
   if (r.__fhKey) document.removeEventListener('keydown', r.__fhKey);
   if (r.__fhResize) window.removeEventListener('resize', r.__fhResize);
-  r.remove();
   _root = null;
   document.body.classList.remove('max-view-open');
   clockAndBattery(true);
-  r.__fhClose?.();
+  const card = animate ? (r.__fhCard?.() ?? null) : null;
+  const cvs = r.querySelector('canvas');
+  if (!card || !card.isConnected || !cvs) { r.remove(); r.__fhClose?.(); return; }
+  // The viewer still covers the screen; nothing under it takes a tap meanwhile.
+  r.style.pointerEvents = 'none';
+  // The card is put on the picture the viewer was left on, and the page on the
+  // shot when it is another one — as on every closing, only now behind the viewer.
+  try { r.__fhClose?.(); } catch (e) { r.remove(); throw e; }
+  const shown = (el: Element): boolean => !!(el as HTMLElement).offsetParent;
+  const target = (Array.from(card.querySelectorAll<HTMLElement>('.canvas-wrap')).find(shown)) ?? (card.isConnected && shown(card) ? card : null);
+  if (!target) { r.remove(); return; }
+  let t = target.getBoundingClientRect();
+  const inSight = (b: DOMRect): boolean => {
+    const mx = b.left + b.width / 2, my = b.top + b.height / 2;
+    return mx > 0 && mx < window.innerWidth && my > 0 && my < window.innerHeight;
+  };
+  if (!inSight(t)) {
+    card.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' });
+    t = target.getBoundingClientRect();
+    trace(`max screen: the card was not on the screen — the page is put on it before the picture shrinks into it (top now ${Math.round(t.top)})`);
+  }
+  const c = cvs.getBoundingClientRect();
+  if (t.width < 2 || t.height < 2 || c.width < 2 || c.height < 2 || !inSight(t)) { r.remove(); return; }
+  // Everything but the picture goes first, then the picture into the card.
+  r.querySelectorAll<HTMLElement>(':scope > :not(.max-stage)').forEach((el) => { el.style.transition = 'opacity 0.08s'; el.style.opacity = '0'; });
+  const zoom = cvs.offsetWidth > 0 ? c.width / cvs.offsetWidth : 1;      // the viewer's own zoom, if any
+  const dx = (t.left + t.width / 2) - (c.left + c.width / 2), dy = (t.top + t.height / 2) - (c.top + c.height / 2);
+  r.style.transition = 'background 0.18s ease-in';
+  r.style.background = 'transparent';
+  cvs.style.transformOrigin = 'center center';
+  cvs.style.transition = 'transform 0.18s ease-in';
+  cvs.style.transform = `translate(${dx / zoom}px, ${dy / zoom}px) scale(${t.width / c.width}, ${t.height / c.height})`;
+  trace(`max screen: closing — the picture shrinks into its card (${Math.round(c.width)}×${Math.round(c.height)} → ${Math.round(t.width)}×${Math.round(t.height)})`);
+  setTimeout(() => r.remove(), 200);
 }

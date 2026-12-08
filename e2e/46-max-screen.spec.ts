@@ -82,8 +82,20 @@ test('max screen: button only on pictures, fits the screen, steps through the ve
 
   say('close with the double-arrow top right — nothing in the project changed, but the card now shows the one we left on (Roman, 24 Oct)');
   const before = await d.read();
+  // THE PICTURE SHRINKS INTO ITS CARD (8 Dec, Roman): the viewer says so, is gone
+  // a moment later, and the card it went into is on the screen.
+  const beforeClose = await d.mark();
   await d.page.locator('#maxView .max-close').click();
+  await d.waitForLogAfter(beforeClose, 'the picture shrinks into its card', 5_000);
   await expect(view).toBeHidden();
+  const cardSeen = await d.page.evaluate(() => {
+    const c = document.querySelector('.frame-card[data-vfid] .canvas-wrap') as HTMLElement | null;
+    if (!c) return false;
+    const r = c.getBoundingClientRect();
+    const my = r.top + r.height / 2, mx = r.left + r.width / 2;
+    return my > 0 && my < window.innerHeight && mx > 0 && mx < window.innerWidth;
+  });
+  expect(cardSeen, 'the card the picture went into is on the screen').toBe(true);
   expect((await d.read()).unsent, 'a preview sends nothing').toEqual(before.unsent);
   await d.page.waitForTimeout(300);
   await d.page.locator('.frame-card[data-vfid] .max-btn:visible').first().click();
