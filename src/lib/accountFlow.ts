@@ -86,6 +86,7 @@ import { isProvisionalName, provisionalName } from './provisionalName';
 import { PIC_REF, getPicture, nameOfPicture, sentAheadFor, namesSentAhead, noteSentAhead, forgetSentAhead } from './picStore';
 import { isStorageFull } from './storageMeter';
 import { keepBoxesAboveTheKeyboard } from './keyboardRoom';
+import { watchPencilTaps } from './penTaps';
 import { frameChangedAt, versionChangedAt, frameChangedAtForSending, versionChangedAtForSending, importChangeStamps, stampChangedContent, seedContentStamps, pictureFp, strokesFp, untouchedStrip } from './changeStamps';
 import { shouldSendOnlyChanges } from './pushMode';
 import { tagText, readTagText } from './ids';
@@ -8583,6 +8584,7 @@ export async function bootstrapAccountSystem(): Promise<void> {
   registerConnectionWatch(watchForTheConnectionComingBack);   // #298
   startPullOnFocus();
   keepBoxesAboveTheKeyboard();                               // 13 Oct: the iPad keyboard no longer covers a box
+  watchPencilTaps();                                         // 8 Dec: a pencil that goes down and up on a REAL button presses it; all else is only logged
 
   // 1. Validate any saved session.
   await loadCurrentUser();
