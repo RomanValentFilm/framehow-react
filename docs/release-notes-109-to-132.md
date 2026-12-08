@@ -929,6 +929,10 @@ What is in it:
 - THE "CLOSE" BUTTON OF THE VERSIONS VIEW GOES WHILE A SHOOTING ORDER IS OPEN (Roman on the iPad, 8 Dec: from VERSIONS into a SHOOTING ORDER, the CLOSE › VERSIONS button stayed). One rule in view.ts showTheCloseButton(): shown in the VERSIONS view, not while an order lies over it; back when the order is left.
 - LOG LINES ONLY: who opens and who closes the shooting order menu ("sort menu: OPENED / CLOSED by this call / a click outside — the old listener / closed with sort mode"), for Roman's find: SORT BY needs many finger taps on the iPad. Found while reading: the menu already had an outside-click close, but it gives up whenever a shooting order is open — that is why it "stayed open" for him.
 
-## v5.0.373 · #925 (next)
-What is in it so far (files only):
+## v5.0.373 · #925 — ON DEV (run 891, 8 Dec 16:05, "Dev is up"; test 91 passed; NOT live — needs a full run)
+What is in it:
 - A PENCIL TAP ON A REAL BUTTON PRESSES IT — Roman's rule, 8 Dec: "it has to be only, when a pencil actually clicks a real button". penTaps.ts: pencil only; down AND up on the same real button (<button> / role=button, not disabled); a tap (under 0.7 s, under 10 px); a touch the system took away never counts; and only if no click came by itself within 0.15 s (was 0.4; Roman: no waiting) — then that button is pressed once, a late system click is dropped. Everything else is only logged ("pencil tap on … — its click came / NO CLICK CAME (why nothing is done)"). His find: with the pencil, buttons in a box light up but nothing happens (log: "iPadOS expects the pencil: YES"). A wider first version (any element, also cancelled touches) he stopped before deploy. NOT PROVEN on the device.
+
+## v5.0.374 · #926 (next)
+What is in it so far (files only):
+- THE PENCIL RULE OF v5.0.373 IS TAKEN OUT — IT BROKE THE MENU ON DEV (Roman, 16:25: "the menu opens and closes the moment I lift the pen"; his log: "menu: tap taken … opened", then "pencil tap on button#mainMenuBtn … NO CLICK CAME … the app presses it once", then "closed"). The Menu button acts on the touch itself and cancels its own click, so "no click came" was true for a tap that had worked. penTaps.ts is LOG ONLY again and says why in its head; nothing is pressed by the app. Never live.

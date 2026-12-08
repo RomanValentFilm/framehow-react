@@ -8584,7 +8584,7 @@ export async function bootstrapAccountSystem(): Promise<void> {
   registerConnectionWatch(watchForTheConnectionComingBack);   // #298
   startPullOnFocus();
   keepBoxesAboveTheKeyboard();                               // 13 Oct: the iPad keyboard no longer covers a box
-  watchPencilTaps();                                         // 8 Dec: a pencil that goes down and up on a REAL button presses it; all else is only logged
+  watchPencilTaps();                                         // 8 Dec: LOG ONLY — what becomes of a pencil tap (it presses nothing; see penTaps.ts)
 
   // 1. Validate any saved session.
   await loadCurrentUser();
