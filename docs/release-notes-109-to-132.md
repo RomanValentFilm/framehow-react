@@ -910,7 +910,11 @@ Live now, all from 7 Dec: unsent-work log lines, keyboard room from the shell's 
 What is in it:
 - THE FULL SCREEN VIEW SHRINKS INTO ITS CARD ON CLOSING (Roman, 8 Dec: "I want the animation also when closing full screen view … so the user knows where he/she is"). Like DRAW, 0.18 s. Into the card of the shot the viewer is on at that moment; if that card is not on the screen the page is put on it first, behind the viewer (his choice A). Only the person's own closing (tap, button, Escape); the library's viewer (no card) and programmatic closes are as before. maxView.ts closeMaxView(animate). Test 46 checks the log line and that the card is on the screen.
 
-## v5.0.369 · #921 (next)
-What is in it so far (files only):
+## v5.0.369 · #921 — ON DEV (run 886, 8 Dec 13:58, "Dev is up"; 4 max screen tests passed; NOT live — needs a full run)
+What is in it:
 - Closing in the app: the picture goes to where the card WILL stand once the clock and battery are back (Roman on the iPad, 3×2: "closes and jumps a bit downwards") — a PREDICTION from the top inset taken at opening; a log line says half a second later where the card really stood ("OFF BY n" if it missed). Not proven yet.
 - THE FULL SCREEN VIEW GROWS OUT OF ITS CARD ON OPENING (Roman, 8 Dec: "have the same opening also on full screen"). As DRAW, 0.18 s; starts when the picture is unpacked (the viewer is clear until then, at most half a second). Only when opened from a card. Closing: one scale for both sides, so a plain 4:3 photo keeps its shape on the way into a 16:9 card. Test 46 waits for the opening and checks its log line.
+
+## v5.0.370 · #922 (next)
+What is in it so far (files only):
+- THE PAGE BEHIND THE FULL SCREEN VIEW STANDS STILL (Roman on the iPad, run 886: opening — the page jumped up as the battery bar went, then the animation; closing — the picture landed lower than the card and the card jumped. "Something with when exactly the battery bar disappears… rethink where the closing aims to"). The aiming-ahead of v5.0.369 is GONE (it assumed the page moves by the full inset; it does not). Now: while the viewer is up, the page keeps the top inset (--sat) it had with the clock showing (held on <html>), the viewer takes the live one; the hold is let go only when the clock is back and both figures agree (or after 2.5 s, said in the log). So the card stands where the picture grows from and shrinks to. Log only when something is off: "OFF BY n", "the page moves by n".

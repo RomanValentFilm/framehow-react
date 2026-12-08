@@ -329,18 +329,56 @@ function clockAndBattery(shown: boolean): void {
 // --- the viewer -------------------------------------------------------------
 let _root: HTMLElement | null = null;
 
-/** How much of the top the clock and battery take right now (0 on a desktop,
- *  and in the app while the viewer has sent them away). */
-function topInset(): number {
+// THE PAGE BEHIND THE VIEWER DOES NOT MOVE WHEN THE CLOCK AND BATTERY GO AND COME
+// BACK (8 Dec, Roman on the iPad: opening — "the whole page jumps up, the battery
+// bar disappears, and then you see the animation"; closing — the picture landed
+// beside the card and the card jumped to it. "It's something with when exactly
+// the battery bar disappears… rethink where the closing aims to").
+//
+// In the app the viewer sends the clock and battery away. The whole page takes
+// its top edge from ONE figure, the room they need (--sat): when they go it
+// becomes 0 and every bar and card moves up; when they return, down again — some
+// frames after being asked, at a moment the page cannot know. The picture grew
+// out of where the card had been, and shrank into where it no longer was.
+// Aiming ahead (run 886) missed: the page did not move by the figure I assumed.
+//
+// So nothing is aimed any more. While the viewer is up, the page keeps the
+// figure it had with the clock showing; the viewer itself takes the live one
+// (set on the viewer as it opens). The page is let go only when the clock is truly back
+// and the two figures agree — letting go then moves nothing.
+function insetOf(expr: string): number {
   const p = document.createElement('div');
-  p.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);';
+  p.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:${expr};`;
   document.body.appendChild(p);
   const px = parseFloat(getComputedStyle(p).paddingTop) || 0;
   p.remove();
   return px;
 }
-/** The inset as it was with the clock and battery showing — taken as the viewer opens. */
-let _insetWithClock = 0;
+let _heldTop: number | null = null;
+let _letGoTimer: number | null = null;
+function holdThePageTop(): void {
+  if (_letGoTimer !== null) { clearInterval(_letGoTimer); _letGoTimer = null; }
+  if (_heldTop !== null) return;                      // still held from a viewer just closed
+  _heldTop = insetOf('var(--sat, 0px)');
+  document.documentElement.style.setProperty('--sat', `${_heldTop}px`);
+}
+function letThePageTopGo(): void {
+  if (_heldTop === null || _letGoTimer !== null) return;
+  const held = _heldTop, since = Date.now();
+  const free = (why: string): void => {
+    if (_letGoTimer !== null) { clearInterval(_letGoTimer); _letGoTimer = null; }
+    document.documentElement.style.removeProperty('--sat');
+    _heldTop = null;
+    const now = insetOf('var(--sat, 0px)');
+    if (Math.abs(now - held) > 0.5) trace(`max screen: the page's top is let go ${why} — it was held at ${Math.round(held)} px and is ${Math.round(now)} now (the page moves by ${Math.round(now - held)})`);
+  };
+  _letGoTimer = window.setInterval(() => {
+    if (_root) return;                                // a viewer is up again: it holds
+    const live = insetOf('env(safe-area-inset-top, 0px)');
+    if (Math.abs(live - held) <= 0.5) free('with the clock back');
+    else if (Date.now() - since > 2500) free('after waiting 2.5 s for the clock');
+  }, 60);
+}
 
 function paintItem(cvs: HTMLCanvasElement, it: Item, painted?: () => void): void {
   const dpr = Math.min(3 * screenStretch(), screenDensity());   // 3 of the glass's own pixels at most, the stretch counted in
@@ -411,7 +449,10 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
   document.body.appendChild(root);
   _root = root;
   document.body.classList.add('max-view-open');
-  _insetWithClock = topInset();          // before they are sent away (see closeMaxView)
+  holdThePageTop();                      // before the clock and battery are sent away
+  // The viewer's own buttons keep the LIVE figure, exactly as before today (the page's
+  // rule: the iPhone counts none — html.fh-opaque-bar — everything else the system's).
+  root.style.setProperty('--sat', document.documentElement.classList.contains('fh-opaque-bar') ? '0px' : 'env(safe-area-inset-top)');
   clockAndBattery(false);
   const stage = root.querySelector<HTMLElement>('.max-stage')!;
   const cvs = root.querySelector('canvas')!;
@@ -726,6 +767,7 @@ export function closeMaxView(animate = false): void {
   _root = null;
   document.body.classList.remove('max-view-open');
   clockAndBattery(true);
+  letThePageTopGo();                     // (only once the clock is really back — nothing moves)
   const card = animate ? (r.__fhCard?.() ?? null) : null;
   const cvs = r.querySelector('canvas');
   if (!card || !card.isConnected || !cvs) { r.remove(); r.__fhClose?.(); return; }
@@ -749,14 +791,7 @@ export function closeMaxView(animate = false): void {
   }
   const c = cvs.getBoundingClientRect();
   if (t.width < 2 || t.height < 2 || c.width < 2 || c.height < 2 || !inSight(t)) { r.remove(); return; }
-  // THE CLOCK AND BATTERY COME BACK A MOMENT LATER, AND PUSH THE PAGE DOWN (8 Dec,
-  // Roman on the iPad, 3×2: "the version closes and jumps a bit downwards"). In the
-  // app the viewer sends them away; they were asked back just above, but the page
-  // only makes room for them some frames later — after the card's place was read.
-  // So the picture goes to where the card WILL stand: lower by the room they take.
-  const insetNow = topInset();
-  const owed = Math.max(0, _insetWithClock - insetNow);
-  const tTop = t.top + owed;
+  const tTop = t.top;                    // the page is held still (holdThePageTop): where the card stands is where it stays
   // Everything but the picture goes first, then the picture into the card.
   r.querySelectorAll<HTMLElement>(':scope > :not(.max-stage)').forEach((el) => { el.style.transition = 'opacity 0.08s'; el.style.opacity = '0'; });
   const zoom = cvs.offsetWidth > 0 ? c.width / cvs.offsetWidth : 1;      // the viewer's own zoom, if any
@@ -769,11 +804,11 @@ export function closeMaxView(animate = false): void {
   cvs.style.transform = `translate(${dx / zoom}px, ${dy / zoom}px) scale(${k})`;
   trace(`max screen: closing — the picture shrinks into its card (${Math.round(c.width)}×${Math.round(c.height)} → ${Math.round(t.width)}×${Math.round(t.height)})`);
   setTimeout(() => r.remove(), 200);
-  // WHERE THE CARD REALLY STOOD AFTERWARDS — said, so a jump can be read, not guessed.
+  // WHERE THE CARD REALLY STOOD AFTERWARDS — said only if it was not where the picture went.
   const aimed = Math.round(tTop);
   setTimeout(() => {
     if (!target.isConnected) return;
     const now = Math.round(target.getBoundingClientRect().top);
-    trace(`max screen: the picture was sent to top ${aimed} (card read at ${Math.round(t.top)}, ${Math.round(owed)} added for the clock; inset then ${Math.round(insetNow)}, with the clock ${Math.round(_insetWithClock)}) — half a second later the card stands at ${now}${Math.abs(now - aimed) > 2 ? ` · OFF BY ${now - aimed}` : ''}`);
+    if (Math.abs(now - aimed) > 2) trace(`max screen: the picture was sent to top ${aimed} — half a second later the card stands at ${now} · OFF BY ${now - aimed}`);
   }, 500);
 }
