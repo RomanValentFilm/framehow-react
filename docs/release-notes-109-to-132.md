@@ -919,7 +919,12 @@ What is in it:
 What is in it:
 - THE PAGE BEHIND THE FULL SCREEN VIEW STANDS STILL (Roman on the iPad, run 886: opening — the page jumped up as the battery bar went, then the animation; closing — the picture landed lower than the card and the card jumped. "Something with when exactly the battery bar disappears… rethink where the closing aims to"). The aiming-ahead of v5.0.369 is GONE (it assumed the page moves by the full inset; it does not). Now: while the viewer is up, the page keeps the top inset (--sat) it had with the clock showing (held on <html>), the viewer takes the live one; the hold is let go only when the clock is back and both figures agree (or after 2.5 s, said in the log). So the card stands where the picture grows from and shrinks to. Log only when something is off: "OFF BY n", "the page moves by n".
 
-## v5.0.371 · #923 (next)
-What is in it so far (files only):
+## v5.0.371 · #923 — ON DEV (run 889, 8 Dec 15:40, "Dev is up"; test 91 passed. Run 888 before it was red from my test: the project list lay over SORT BY.) NOT live — needs a full run.
+What is in it:
 - The dark notice "You can fit maximum N STRIPS VIEW…" stays until it is tapped (Roman, 8 Dec: three seconds were too short to read it). Text unchanged.
 - THE SHOOTING ORDER MENU CLOSES ON A TAP ELSEWHERE (Roman on the iPad, 8 Dec). It closed only by its own button. sortOrder.ts, one listener, the same closing as the button's. Test 91.
+
+## v5.0.372 · #924 (next)
+What is in it so far (files only):
+- THE "CLOSE" BUTTON OF THE VERSIONS VIEW GOES WHILE A SHOOTING ORDER IS OPEN (Roman on the iPad, 8 Dec: from VERSIONS into a SHOOTING ORDER, the CLOSE › VERSIONS button stayed). One rule in view.ts showTheCloseButton(): shown in the VERSIONS view, not while an order lies over it; back when the order is left.
+- LOG LINES ONLY: who opens and who closes the shooting order menu ("sort menu: OPENED / CLOSED by this call / a click outside — the old listener / closed with sort mode"), for Roman's find: SORT BY needs many finger taps on the iPad. Found while reading: the menu already had an outside-click close, but it gives up whenever a shooting order is open — that is why it "stayed open" for him.

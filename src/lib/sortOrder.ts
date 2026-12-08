@@ -1417,8 +1417,14 @@ export function toggleSortDropdown(): void {
   const dropdown = document.getElementById('sortDropdown');
   if (!dropdown) return;
 
+  // WHO OPENS AND CLOSES THE MENU, SAID (8 Dec, Roman on the iPad: "when I tap SORT
+  // BY with my finger it does not work, I have to tap many times" — his log has a
+  // "sortby tapped" for every tap, so the taps arrive; what becomes of the menu
+  // was not written anywhere). Log lines only.
+  const who = new Error().stack?.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').slice(0, 40)).join(' ← ') ?? '?';
   // If dropdown is already visible, just hide it
   if (dropdown.style.display !== 'none') {
+    trace(`sort menu: it was open — CLOSED by this call   (${who})`);
     dropdown.style.display = 'none';
     dropdown.innerHTML = '';
     if (!s.sortEditingId) {
@@ -1445,6 +1451,7 @@ export function toggleSortDropdown(): void {
   const sortBtn = document.getElementById('sortByBtn');
   sortBtn?.classList.add('active');
   dropdown.style.display = '';
+  trace(`sort menu: OPENED   (${who})`);
   closeTheMenuOnATapElsewhere();
 
   // Position dropdown below the SORT BY button
@@ -1482,6 +1489,7 @@ export function toggleSortDropdown(): void {
         return;
       }
       if (!dropdown.contains(target) && target.id !== 'sortByBtn' && !target.closest('#sortByBtn')) {
+        trace(`sort menu: a click outside (on ${target.tagName.toLowerCase()}${target.id ? '#' + target.id : ''}) — the old listener closes sort mode`);
         closeSortMode();
         document.removeEventListener('click', handler);
       }
@@ -1491,6 +1499,7 @@ export function toggleSortDropdown(): void {
 }
 
 export function closeSortMode(): void {
+  { const dd = document.getElementById('sortDropdown'); if (dd && dd.style.display !== 'none') trace(`sort menu: closed with sort mode   (${new Error().stack?.split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').slice(0, 40)).join(' ← ') ?? '?'})`); }
   unlockBodyAfterBreakRename();   // never leave the page held still (#496)
   // Persist bracket state before closing so it survives reopen / browser close
   const editView = document.getElementById('sortEditView');
@@ -1504,6 +1513,7 @@ export function closeSortMode(): void {
   }
 
   useStore.setState({ sortMode: false, sortEditingId: null });
+  void import('./view').then((m) => m.showTheCloseButton());   // (back in the VERSIONS view, if that is where the order was opened from)
   // LEAVING THE ORDER IS THE PUSH (#495). The sheet is no longer pushed on
   // every tap, so this is where the work goes up — and only then is the
   // catch-up asked for (#380), so the fetch cannot land on top of unsent work.
@@ -1917,6 +1927,7 @@ export function openSortEditView(orderId: string): void {
   const movedByNeeds = resortToNeedsOnOpen(orderId);
 
   useStore.setState({ sortEditingId: orderId });
+  void import('./view').then((m) => m.showTheCloseButton());   // (a shooting order lies over the view: its CLOSE button goes)
   editView.style.display = '';
   window.scrollTo(0, 0); // Start at top so toolbar is visible
   renderSortEditView(editView, orderId);

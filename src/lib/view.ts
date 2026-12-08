@@ -761,8 +761,7 @@ export function setViewMode(mode: ViewMode, keepCompare?: boolean, forceAnchorFi
   // Toggle body class so phone CSS can hide detail bar in 3×2
   document.body.classList.toggle('view-grid3x2', mode === 'grid3x2');
   // Show/hide OFF button for 1+2V / GRID4 modes
-  const offBtn = document.getElementById('vbOffBtn') as HTMLElement | null;
-  if (offBtn) offBtn.style.display = (mode === 'overview' || mode === 'grid4') ? '' : 'none';
+  showTheCloseButton();
   if (!keepCompare) {
     const affected = Object.keys(s.crossCompare).filter((k) => (s.crossCompare[+k] ?? -1) >= 0);
     affected.forEach((fid) => {
@@ -1169,6 +1168,22 @@ export function showBarsNow(): void {
   if ((window as any)._scrollHideReset) (window as any)._scrollHideReset(false);
   const sync = (window as any)._fhSyncDetailTop;
   if (sync) sync();                       // re-measure now the view bar is back
+}
+
+/**
+ * THE "CLOSE" BUTTON OF THE VERSIONS VIEW — ONE RULE (8 Dec, Roman on the iPad:
+ * "when I went from VERSIONS to SHOOTING ORDER the screen went there but did not
+ * close the CLOSE › VERSIONS button"). It shows while the page is in the VERSIONS
+ * view (or the old 4-up) — and NOT while a shooting order lies over that view:
+ * there it closes nothing one can see. Leaving the order brings it back, the
+ * page being in VERSIONS still. Asked from the three places that decide it.
+ */
+export function showTheCloseButton(): void {
+  const offBtn = document.getElementById('vbOffBtn') as HTMLElement | null;
+  if (!offBtn) return;
+  const s = state();
+  const inVersions = s.currentViewMode === 'overview' || s.currentViewMode === 'grid4';
+  offBtn.style.display = inVersions && !s.sortEditingId ? '' : 'none';
 }
 
 export function resetToolbarState(): void {

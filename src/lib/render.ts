@@ -33,7 +33,7 @@ import {
   getFrameStripLabel,
   setFrameStripLabel, canvasHintFor, talentHintHTML, scrollFrameIntoView, isNewlyAddedFrame, revealActiveVersionTab } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing } from './drawing';
-import { addCrossSwipe, addNavArrows, scheduleSyncHeights } from './view';
+import { addCrossSwipe, addNavArrows, scheduleSyncHeights, showTheCloseButton } from './view';
 import { showLabelEdit, showVerLabelEdit } from './modals';
 import { getVisibleFrames, updateGroupButtonState } from './groups';
 import { setupTagHTML, wireSetupClicks, stripTagHTML } from './setups';
@@ -199,8 +199,7 @@ function renderAllNow(): void {
   if (notesBtnEl) notesBtnEl.textContent = columnName('notes').buttonLabel;
   } // end if (!s.sortMode)
   // Show/hide OFF button when in 1+2V or GRID4 mode
-  const offBtn = document.getElementById('vbOffBtn') as HTMLElement | null;
-  if (offBtn) offBtn.style.display = (s.currentViewMode === 'overview' || s.currentViewMode === 'grid4') ? '' : 'none';
+  showTheCloseButton();
   // Show/hide view-bar based on whether we have frames
   const viewBarEl = document.querySelector('.view-bar') as HTMLElement | null;
   if (viewBarEl) {
