@@ -899,6 +899,9 @@ What is in it:
 - THE CAUSE, FOUND IN RUN 880 (test 90 red: after two turns the card stood at 1972 on a 390-high screen) AND IN ROMAN'S LOG ("scroll: centre on 9" with frame 10 open): on every turn the page re-centres, seven times in 1.2 s, on the card that was nearest the MIDDLE of the screen before — not on the shot of the open big view; the last of those can land after the view has closed. Now a turn with the big view open sends the page to that view's shot (view.ts), and says so in the log. The step at closing stays as a second check, acting only if the card is not in sight.
 - Big view and turns: ANY turn while it is open counts, also one that is turned back again (Roman: "not always... when I do 2 turns"). Test 90 has the two-turn case.
 
-## v5.0.366 · #918 (next)
-What is in it so far (files only):
+## v5.0.366 · #918 — ON DEV (run 882, 7 Dec 23:15, "Dev is up"; 3 big-view tests passed; bundle checked: pens 3.5 / 7.6 / 12.6. NOT live — needs a full run)
+What is in it:
 - PENS FINAL (Roman, 7 Dec late: "4,9,15"): thin 4, middle 9, thick 15 points in the big view on the iPad = 3.5 / 7.6 / 12.6 on a 960 grid (dev v5.0.365 has 4 / 8 / 14).
+
+## v5.0.367 · #919 (next)
+Nothing new — the full run 883 is on exactly the code of v5.0.366.
