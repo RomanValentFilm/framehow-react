@@ -690,7 +690,9 @@ export function initFramehow(): void {
     om.classList.add('show');
     const dismiss = (e?: Event) => { if (e) { e.stopPropagation(); e.preventDefault(); } om.classList.remove('show'); };
     om.addEventListener('click', dismiss, { once: true });
-    setTimeout(() => om.classList.remove('show'), 3000);
+    // IT STAYS UNTIL IT IS TAPPED (8 Dec, Roman: "it stays too short, you cannot
+    // read the text in full … let it stay till the user clicks on it"). It used
+    // to go by itself after three seconds — four lines of text.
   }
 
   // View mode buttons (excludes strip toggles — they have their own handler)

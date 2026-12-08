@@ -1394,6 +1394,24 @@ function getOrderedFrames(order: SortOrder): Frame[] {
 
 // ─── Toggle dropdown ──────────────────────────────────────────────────
 
+// A TAP ELSEWHERE CLOSES THE MENU (8 Dec, Roman on the iPad: "while the shooting
+// order menu was open and I clicked elsewhere, the menu stayed open"). It closed
+// only by its own button. Now any tap that is not in the menu and not on SORT BY
+// closes it — the same way the button does, nothing else changes. Wired once.
+let _tapElsewhereWired = false;
+function closeTheMenuOnATapElsewhere(): void {
+  if (_tapElsewhereWired) return;
+  _tapElsewhereWired = true;
+  document.addEventListener('click', (e) => {
+    const dd = document.getElementById('sortDropdown');
+    if (!dd || dd.style.display === 'none') return;
+    const t = e.target as HTMLElement | null;
+    if (!t || !t.isConnected || t.closest('#sortDropdown, #sortByBtn')) return;
+    trace('sort menu: a tap elsewhere — the menu closes');
+    toggleSortDropdown();
+  }, true);
+}
+
 export function toggleSortDropdown(): void {
   const s = state();
   const dropdown = document.getElementById('sortDropdown');
@@ -1427,6 +1445,7 @@ export function toggleSortDropdown(): void {
   const sortBtn = document.getElementById('sortByBtn');
   sortBtn?.classList.add('active');
   dropdown.style.display = '';
+  closeTheMenuOnATapElsewhere();
 
   // Position dropdown below the SORT BY button
   if (sortBtn) {
