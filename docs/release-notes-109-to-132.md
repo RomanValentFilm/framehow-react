@@ -906,6 +906,11 @@ What is in it:
 ## v5.0.367 · #919 — LIVE (run 884, 8 Dec, "Dev AND LIVE are up"; after FULL RUN 883: 203 passed, 6 skipped, 0 red)
 Live now, all from 7 Dec: unsent-work log lines, keyboard room from the shell's measure, sharp big DRAW view, round lines, pens 4/9/15 the same on every picture, redo in the big view, turn with the big view open keeps the page on the card. No code change after v5.0.366.
 
-## v5.0.368 · #920 (next)
-What is in it so far (files only):
+## v5.0.368 · #920 — ON DEV (run 885, 8 Dec 13:52, "Dev is up"; 4 max screen tests passed; NOT live — needs a full run)
+What is in it:
 - THE FULL SCREEN VIEW SHRINKS INTO ITS CARD ON CLOSING (Roman, 8 Dec: "I want the animation also when closing full screen view … so the user knows where he/she is"). Like DRAW, 0.18 s. Into the card of the shot the viewer is on at that moment; if that card is not on the screen the page is put on it first, behind the viewer (his choice A). Only the person's own closing (tap, button, Escape); the library's viewer (no card) and programmatic closes are as before. maxView.ts closeMaxView(animate). Test 46 checks the log line and that the card is on the screen.
+
+## v5.0.369 · #921 (next)
+What is in it so far (files only):
+- Closing in the app: the picture goes to where the card WILL stand once the clock and battery are back (Roman on the iPad, 3×2: "closes and jumps a bit downwards") — a PREDICTION from the top inset taken at opening; a log line says half a second later where the card really stood ("OFF BY n" if it missed). Not proven yet.
+- THE FULL SCREEN VIEW GROWS OUT OF ITS CARD ON OPENING (Roman, 8 Dec: "have the same opening also on full screen"). As DRAW, 0.18 s; starts when the picture is unpacked (the viewer is clear until then, at most half a second). Only when opened from a card. Closing: one scale for both sides, so a plain 4:3 photo keeps its shape on the way into a 16:9 card. Test 46 waits for the opening and checks its log line.

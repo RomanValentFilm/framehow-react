@@ -45,9 +45,13 @@ test('max screen: button only on pictures, fits the screen, steps through the ve
 
   say('tap the button on shot 1 VERSN');
   // A card still in draw mode hides its button on purpose — take a visible one.
+  // IT GROWS OUT OF ITS CARD (8 Dec, Roman): the viewer says so; measured once it has arrived.
+  const beforeOpen = await d.mark();
   await d.page.locator('.frame-card[data-vfid] .max-btn:visible').first().click();
   const view = d.page.locator('#maxView');
   await expect(view, 'the viewer is up').toBeVisible();
+  await d.waitForLogAfter(beforeOpen, 'the picture grows out of its card', 5_000);
+  await d.page.waitForTimeout(450);
   const vp = d.page.viewportSize()!;
   const box = (await d.page.locator('#maxView canvas').boundingBox())!;
   say(`   picture ${Math.round(box.width)} × ${Math.round(box.height)} on a ${vp.width} × ${vp.height} screen`);

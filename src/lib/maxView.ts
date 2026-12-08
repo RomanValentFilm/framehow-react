@@ -329,7 +329,20 @@ function clockAndBattery(shown: boolean): void {
 // --- the viewer -------------------------------------------------------------
 let _root: HTMLElement | null = null;
 
-function paintItem(cvs: HTMLCanvasElement, it: Item): void {
+/** How much of the top the clock and battery take right now (0 on a desktop,
+ *  and in the app while the viewer has sent them away). */
+function topInset(): number {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);';
+  document.body.appendChild(p);
+  const px = parseFloat(getComputedStyle(p).paddingTop) || 0;
+  p.remove();
+  return px;
+}
+/** The inset as it was with the clock and battery showing — taken as the viewer opens. */
+let _insetWithClock = 0;
+
+function paintItem(cvs: HTMLCanvasElement, it: Item, painted?: () => void): void {
   const dpr = Math.min(3 * screenStretch(), screenDensity());   // 3 of the glass's own pixels at most, the stretch counted in
   const ctx = cvs.getContext('2d')!;
   let img: HTMLImageElement | null = null;
@@ -360,11 +373,12 @@ function paintItem(cvs: HTMLCanvasElement, it: Item): void {
   };
   if (it.src) {
     img = new Image();
-    img.onload = draw;
+    img.onload = () => { draw(); painted?.(); };
+    img.onerror = () => painted?.();
     img.src = it.src;
-    if (img.complete && img.naturalWidth) draw();
+    if (img.complete && img.naturalWidth) { draw(); painted?.(); }
     else { const waiting = img; img = null; draw(); img = waiting; }   // (the card's shape, empty, until the picture is unpacked)
-  } else draw();
+  } else { draw(); painted?.(); }
 }
 
 /** THE CLOCK AND BATTERY STAY AWAY WHILE THE VIEWER IS UP (18 Nov, Roman's iPad: opened
@@ -397,6 +411,7 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
   document.body.appendChild(root);
   _root = root;
   document.body.classList.add('max-view-open');
+  _insetWithClock = topInset();          // before they are sent away (see closeMaxView)
   clockAndBattery(false);
   const stage = root.querySelector<HTMLElement>('.max-stage')!;
   const cvs = root.querySelector('canvas')!;
@@ -424,9 +439,54 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
   let ready: { at: number; file: File } | null = null;
   let prepareLater: (() => void) | null = null;
   const apply = () => { stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`; };
+  // OPENING GROWS OUT OF THE CARD (8 Dec, Roman: "when opening we have the
+  // animation in DRAW... have the same opening also on full screen"). Only when
+  // the viewer is opened from a card. Until the first picture is unpacked the
+  // viewer is up but clear — the page shows through — then the picture grows
+  // from its card to the screen while the black comes in, 0.18 s as in DRAW.
+  // A picture that will not come (or a card that cannot be found) opens at once.
+  const others = () => Array.from(root.querySelectorAll<HTMLElement>(':scope > :not(.max-stage)'));
+  const openAtOnce = (): void => {
+    root.style.background = ''; stage.style.opacity = '';
+    others().forEach((el) => { el.style.opacity = ''; el.style.transition = ''; });
+  };
+  let grow: (() => void) | null = null;
+  if (card && card.isConnected) {
+    root.style.background = 'transparent';
+    stage.style.opacity = '0';
+    others().forEach((el) => { el.style.opacity = '0'; });
+    const from = Array.from(card.querySelectorAll<HTMLElement>('.canvas-wrap')).find((el) => !!el.offsetParent) ?? card;
+    const src = from.getBoundingClientRect();           // where the card's picture stands, taken before anything moves
+    grow = () => {
+      if (root !== _root) return;
+      const c = cvs.getBoundingClientRect();
+      if (src.width < 2 || src.height < 2 || c.width < 2 || c.height < 2) { openAtOnce(); return; }
+      const k = Math.min(src.width / c.width, src.height / c.height);
+      const dx = (src.left + src.width / 2) - (c.left + c.width / 2), dy = (src.top + src.height / 2) - (c.top + c.height / 2);
+      cvs.style.transformOrigin = 'center center';
+      cvs.style.transition = '';
+      cvs.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+      stage.style.opacity = '';
+      requestAnimationFrame(() => { requestAnimationFrame(() => {
+        if (root !== _root) return;
+        root.style.transition = 'background 0.18s ease-out';
+        root.style.background = '';
+        cvs.style.transition = 'transform 0.18s ease-out';
+        cvs.style.transform = '';
+        others().forEach((el) => { el.style.transition = 'opacity 0.1s ease-out 0.08s'; el.style.opacity = ''; });
+        setTimeout(() => {
+          root.style.transition = ''; cvs.style.transition = '';
+          others().forEach((el) => { el.style.transition = ''; });
+        }, 220);
+      }); });
+      trace(`max screen: opening — the picture grows out of its card (${Math.round(src.width)}×${Math.round(src.height)} → ${Math.round(c.width)}×${Math.round(c.height)})`);
+    };
+    // Never left clear: if the picture has not come in half a second, it opens as it is.
+    setTimeout(() => { if (grow && root === _root) { grow = null; openAtOnce(); } }, 500);
+  }
   const show = () => {
     scale = 1; tx = 0; ty = 0; apply();
-    paintItem(cvs, items[i]);
+    paintItem(cvs, items[i], () => { const f = grow; grow = null; f?.(); });
     // Only the name of what is on screen (Roman, 24 Oct): the shot's number
     // for the main picture, the version's label (L2, v3) for a version.
     label.textContent = items[i].label;
@@ -689,15 +749,31 @@ export function closeMaxView(animate = false): void {
   }
   const c = cvs.getBoundingClientRect();
   if (t.width < 2 || t.height < 2 || c.width < 2 || c.height < 2 || !inSight(t)) { r.remove(); return; }
+  // THE CLOCK AND BATTERY COME BACK A MOMENT LATER, AND PUSH THE PAGE DOWN (8 Dec,
+  // Roman on the iPad, 3×2: "the version closes and jumps a bit downwards"). In the
+  // app the viewer sends them away; they were asked back just above, but the page
+  // only makes room for them some frames later — after the card's place was read.
+  // So the picture goes to where the card WILL stand: lower by the room they take.
+  const insetNow = topInset();
+  const owed = Math.max(0, _insetWithClock - insetNow);
+  const tTop = t.top + owed;
   // Everything but the picture goes first, then the picture into the card.
   r.querySelectorAll<HTMLElement>(':scope > :not(.max-stage)').forEach((el) => { el.style.transition = 'opacity 0.08s'; el.style.opacity = '0'; });
   const zoom = cvs.offsetWidth > 0 ? c.width / cvs.offsetWidth : 1;      // the viewer's own zoom, if any
-  const dx = (t.left + t.width / 2) - (c.left + c.width / 2), dy = (t.top + t.height / 2) - (c.top + c.height / 2);
+  const dx = (t.left + t.width / 2) - (c.left + c.width / 2), dy = (tTop + t.height / 2) - (c.top + c.height / 2);
   r.style.transition = 'background 0.18s ease-in';
   r.style.background = 'transparent';
   cvs.style.transformOrigin = 'center center';
   cvs.style.transition = 'transform 0.18s ease-in';
-  cvs.style.transform = `translate(${dx / zoom}px, ${dy / zoom}px) scale(${t.width / c.width}, ${t.height / c.height})`;
+  const k = Math.min(t.width / c.width, t.height / c.height);   // (a plain 4:3 photo keeps its shape on the way into a 16:9 card)
+  cvs.style.transform = `translate(${dx / zoom}px, ${dy / zoom}px) scale(${k})`;
   trace(`max screen: closing — the picture shrinks into its card (${Math.round(c.width)}×${Math.round(c.height)} → ${Math.round(t.width)}×${Math.round(t.height)})`);
   setTimeout(() => r.remove(), 200);
+  // WHERE THE CARD REALLY STOOD AFTERWARDS — said, so a jump can be read, not guessed.
+  const aimed = Math.round(tTop);
+  setTimeout(() => {
+    if (!target.isConnected) return;
+    const now = Math.round(target.getBoundingClientRect().top);
+    trace(`max screen: the picture was sent to top ${aimed} (card read at ${Math.round(t.top)}, ${Math.round(owed)} added for the clock; inset then ${Math.round(insetNow)}, with the clock ${Math.round(_insetWithClock)}) — half a second later the card stands at ${now}${Math.abs(now - aimed) > 2 ? ` · OFF BY ${now - aimed}` : ''}`);
+  }, 500);
 }
