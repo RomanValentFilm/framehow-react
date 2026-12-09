@@ -348,6 +348,10 @@
   .scribble-sep{width:20px;height:1px;background:rgba(255,255,255,.2);margin:1px 0;}
   .scribble-undo-btn{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;padding:3px;display:flex;align-items:center;justify-content:center;transition:color .15s;}
   .scribble-undo-btn:active{color:#fff;}
+  /* REDO in SCRIBBLE (9 Dec): the same button as undo; grey when there is nothing to bring back */
+  .scribble-redo-btn{background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;padding:3px;display:flex;align-items:center;justify-content:center;transition:color .15s,opacity .15s;}
+  .scribble-redo-btn:active{color:#fff;}
+  .scribble-redo-btn.disabled{opacity:.3;pointer-events:none;}
   .scribble-page-canvas{position:absolute;top:0;left:0;z-index:10;touch-action:none;cursor:crosshair;transition:opacity .2s;}
 
   .overview-col{display:none;flex-direction:column;width:100%;min-width:0;}

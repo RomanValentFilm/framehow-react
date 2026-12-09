@@ -9,6 +9,7 @@ import { state, useStore, bumpRenderTick } from '../store/state';
 import type { Stroke } from '../store/state';
 import { flushSyncNow, markFrameDirty, noteStrokeEnded } from './currentProject';
 import { getZoomState, setZoomState } from './overview';
+import { trace } from './syncTrace';
 
 // ─── SVG icons ───────────────────────────────────────────────────────
 
@@ -97,6 +98,27 @@ interface UndoAction {
   eraseEntries?: { fid: number; strokes: Stroke[] }[];
 }
 const undoStack: UndoAction[] = [];
+
+// REDO (9 Dec, Roman: "let's do redo in scribble as well"). What undo took back,
+// newest last. A redo puts it back and hands it to undo again; anything new —
+// a stroke, an erase — empties this list, as in every drawing tool and as in
+// the big DRAW view. Nothing here is saved or sent: it lives while the page does.
+//   · an undone DRAW keeps the strokes it took off the cards, to put them back;
+//   · an undone ERASE keeps the strokes it brought back, to take them off again.
+interface RedoAction {
+  type: 'draw' | 'erase';
+  entries: { fid: number; strokes: Stroke[] }[];
+}
+const redoStack: RedoAction[] = [];
+/** Something new was done: what undo took back can no longer be put back. */
+function nothingToRedo(): void {
+  if (redoStack.length) redoStack.length = 0;
+  showRedo();
+}
+/** The redo arrow is grey when there is nothing to bring back. */
+function showRedo(): void {
+  document.querySelectorAll('.scribble-redo-btn').forEach((b) => b.classList.toggle('disabled', redoStack.length === 0));
+}
 
 // ─── Zone helpers ────────────────────────────────────────────────────
 
@@ -224,10 +246,15 @@ function performUndo(): void {
 
   const touchedFids: number[] = [];
 
+  const back: RedoAction = { type: action.type, entries: [] };
   if (action.type === 'draw' && action.drawEntries) {
     for (const entry of action.drawEntries) {
       const f = state().frames.find((fr) => fr.id === entry.fid);
-      if (f && f.scribbles) { f.scribbles.splice(f.scribbles.length - entry.count, entry.count); touchedFids.push(entry.fid); }
+      if (f && f.scribbles) {
+        const taken = f.scribbles.splice(f.scribbles.length - entry.count, entry.count);
+        if (taken.length) back.entries.push({ fid: entry.fid, strokes: taken });
+        touchedFids.push(entry.fid);
+      }
     }
   } else if (action.type === 'erase' && action.eraseEntries) {
     for (const entry of action.eraseEntries) {
@@ -235,10 +262,13 @@ function performUndo(): void {
       if (f) {
         if (!f.scribbles) f.scribbles = [];
         f.scribbles.push(...entry.strokes);
+        back.entries.push({ fid: entry.fid, strokes: entry.strokes });
         touchedFids.push(entry.fid);
       }
     }
   }
+  if (back.entries.length) { redoStack.push(back); if (redoStack.length > UNDO_LIMIT) redoStack.shift(); }
+  showRedo();
 
   for (const fid of touchedFids) {
     const fr = state().frames.find((x) => x.id === fid);
@@ -248,6 +278,56 @@ function performUndo(): void {
   bumpRenderTick();
   sendWhenTheHandStops();
   refreshScribbleOverlays();
+}
+
+// ─── Redo ──────────────────────────────────────────────────────
+
+function performRedo(): void {
+  const action = redoStack.pop();
+  if (!action) { showRedo(); return; }
+  const touchedFids: number[] = [];
+
+  if (action.type === 'draw') {
+    // The strokes undo took off go back onto their cards, and undo knows them again.
+    const drawEntries: { fid: number; count: number }[] = [];
+    for (const entry of action.entries) {
+      const f = state().frames.find((fr) => fr.id === entry.fid);
+      if (!f) continue;                                 // the shot is gone: nothing to put it on
+      if (!f.scribbles) f.scribbles = [];
+      f.scribbles.push(...entry.strokes);
+      drawEntries.push({ fid: entry.fid, count: entry.strokes.length });
+      touchedFids.push(entry.fid);
+    }
+    if (drawEntries.length) undoStack.push({ type: 'draw', drawEntries });
+  } else {
+    // The strokes undo brought back are rubbed out again. Found as the very
+    // strokes they are; if a fetch has redrawn the shot meanwhile, by what they
+    // say — and a stroke that is no longer there is simply not taken.
+    const eraseEntries: { fid: number; strokes: Stroke[] }[] = [];
+    for (const entry of action.entries) {
+      const f = state().frames.find((fr) => fr.id === entry.fid);
+      if (!f?.scribbles?.length) continue;
+      const removed: Stroke[] = [];
+      for (const st of entry.strokes) {
+        let i = f.scribbles.lastIndexOf(st);
+        if (i < 0) { const said = JSON.stringify(st); for (let k = f.scribbles.length - 1; k >= 0; k--) if (JSON.stringify(f.scribbles[k]) === said) { i = k; break; } }
+        if (i >= 0) removed.push(...f.scribbles.splice(i, 1));
+      }
+      if (removed.length) { eraseEntries.push({ fid: entry.fid, strokes: removed }); touchedFids.push(entry.fid); }
+    }
+    if (eraseEntries.length) undoStack.push({ type: 'erase', eraseEntries });
+  }
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+
+  for (const fid of touchedFids) {
+    const fr = state().frames.find((x) => x.id === fid);
+    if (fr?.serverFrameId) markFrameDirty(fr.serverFrameId);
+  }
+  trace(`scribble: redo — ${action.type === 'draw' ? 'strokes put back' : 'strokes rubbed out again'} on ${touchedFids.length} shot(s); ${redoStack.length} more to redo`);
+  bumpRenderTick();
+  sendWhenTheHandStops();
+  refreshScribbleOverlays();
+  showRedo();
 }
 
 // ─── Button + toolbar ────────────────────────────────────────────────
@@ -325,6 +405,14 @@ export function injectScribbleButton(): void {
   undo.title = 'Undo';
   undo.addEventListener('click', (e) => { e.stopPropagation(); performUndo(); });
   tools.appendChild(undo);
+
+  // Redo — the undo arrow, mirrored; grey until undo has taken something back.
+  const redo = document.createElement('button');
+  redo.className = 'scribble-redo-btn' + (redoStack.length ? '' : ' disabled');
+  redo.innerHTML = UNDO_SVG.replace('<svg ', '<svg style="transform:scaleX(-1)" ');
+  redo.title = 'Redo';
+  redo.addEventListener('click', (e) => { e.stopPropagation(); performRedo(); });
+  tools.appendChild(redo);
 
   wrapper.appendChild(tools);
 
@@ -510,6 +598,7 @@ function eraseWithPath(eraserPath: { x: number; y: number }[], cvs: HTMLCanvasEl
   if (eraseEntries.length > 0) {
     undoStack.push({ type: 'erase', eraseEntries });
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    nothingToRedo();
     for (const entry of eraseEntries) {
       const fr = state().frames.find((x) => x.id === entry.fid);
       if (fr?.serverFrameId) markFrameDirty(fr.serverFrameId);
@@ -558,6 +647,7 @@ function eraseAtPoint(pt: { x: number; y: number }, cvs: HTMLCanvasElement): voi
     const removed = bestFrame.scribbles!.splice(bestIdx, 1);
     undoStack.push({ type: 'erase', eraseEntries: [{ fid: bestFid, strokes: removed }] });
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    nothingToRedo();
     if (bestFrame.serverFrameId) markFrameDirty(bestFrame.serverFrameId);
     bumpRenderTick();
     sendWhenTheHandStops();   // (#381)
@@ -731,6 +821,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
         if (undoEntries.length > 0) {
           undoStack.push({ type: 'draw', drawEntries: undoEntries });
           if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+          nothingToRedo();
           for (const entry of undoEntries) {
             const fr = state().frames.find((x) => x.id === entry.fid);
             if (fr?.serverFrameId) markFrameDirty(fr.serverFrameId);
@@ -765,6 +856,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
         if (undoEntries.length > 0) {
           undoStack.push({ type: 'draw', drawEntries: undoEntries });
           if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+          nothingToRedo();
           // Mark each modified frame dirty so sync detects in-place mutation
           for (const entry of undoEntries) {
             const fr = state().frames.find((x) => x.id === entry.fid);

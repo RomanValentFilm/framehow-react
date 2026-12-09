@@ -937,9 +937,13 @@ What is in it:
 What is in it:
 - THE PENCIL RULE OF v5.0.373 IS TAKEN OUT — IT BROKE THE MENU ON DEV (Roman, 16:25: "the menu opens and closes the moment I lift the pen"; his log: "menu: tap taken … opened", then "pencil tap on button#mainMenuBtn … NO CLICK CAME … the app presses it once", then "closed"). The Menu button acts on the touch itself and cancels its own click, so "no click came" was true for a tap that had worked. penTaps.ts is LOG ONLY again and says why in its head; nothing is pressed by the app. Never live.
 
-## v5.0.375 · #927 (next)
-What is in it so far (files only):
+## v5.0.375 · #927 — ON DEV (run 894, 9 Dec 11:42, "Dev is up"; 2 group tests passed; NOT live — needs a full run). The SERVER part (own storage limit, migration 0039) is NOT deployed — after the full run.
+What is in it:
 - NEW GROUP / EDIT GROUP on a touch device: the keyboard waits for a tap on the name field, so the list of frames is seen (Roman, iPad, 9 Dec). With a mouse the cursor goes into the name as before.
 - ACCOUNT SETTINGS opens WITHOUT the keyboard (Roman on the iPad, build 11, 9 Dec): the name field no longer takes the cursor on opening, so the whole box is seen; the keyboard comes when a field is tapped. Other boxes unchanged.
 - SERVER (not the app): ONE ACCOUNT CAN HAVE A BIGGER STORAGE LIMIT (Roman, 9 Dec). users.storage_limit_mb (migration 0039, NULL = none). Rule: its own limit or the general one, whichever is HIGHER — can only raise; every account without one is exactly as before. Set on analytics → Storage → Per account, column "Limit" (admin only; POST /analytics/storage/limit). The app shows it by itself ("… of 2000 MB"). Sign-in reads the column with a fallback, so a server without the migration still signs people in. Test 92. Also there since run 893: column "Account total".
 - ACCOUNT CREATED box, agreed with Roman 9 Dec: "We've sent a confirmation email to <address>. Click the link in the email to confirm your email address — it unlocks the full 500 MB of storage. Until then your account has 150 MB." (was "We sent a mail to … Open the link in it …").
+
+## v5.0.376 · #928 (next)
+What is in it so far (files only):
+- REDO IN SCRIBBLE (Roman, 9 Dec): a second arrow next to undo in the SCRIBBLE bar (title "Redo"), grey when there is nothing to bring back. Undo keeps what it took (strokes off the cards, or strokes brought back from an erase); redo puts that back and hands it to undo again; a new stroke or erase empties the list. Up to 50 steps, like undo. It marks the shots as changed and sends as every scribble does. Test 93, two devices.
