@@ -13,6 +13,13 @@ function openBox(): HTMLElement | null {
   const open = document.querySelectorAll<HTMLElement>('.account-modal:not(.hidden)');
   return open.length ? open[open.length - 1] : null;
 }
+/** …and the WRITE box (9 Dec, Roman's iPhone: "no scrolling of the page in the
+ *  background when the write modal is open"). For the finger only — the page is
+ *  not pinned behind it as it is behind the other boxes: a turn of the phone with
+ *  WRITE open must still be able to bring the shot back on screen. */
+function boxUnderTheFinger(): HTMLElement | null {
+  return openBox() ?? document.querySelector<HTMLElement>('.text-modal:not(.hidden)');
+}
 
 /** Something between the touched element and the box that can still scroll that way. */
 function canScrollInside(from: EventTarget | null, box: HTMLElement, dy: number): boolean {
@@ -65,7 +72,7 @@ export function wireModalScrollGuard(): void {
   let startY = 0;
   document.addEventListener('touchstart', (e) => { startY = e.touches[0]?.clientY ?? 0; }, { passive: true, capture: true });
   document.addEventListener('touchmove', (e) => {
-    const box = openBox();
+    const box = boxUnderTheFinger();
     if (!box || e.touches.length !== 1) return;
     if (!box.contains(e.target as Node)) return;               // something above the box (a notice): its own business
     const dy = startY - e.touches[0].clientY;                   // > 0: the finger goes up, the content should too
@@ -73,7 +80,7 @@ export function wireModalScrollGuard(): void {
     if (!canScrollInside(e.target, box, dy) && e.cancelable) e.preventDefault();
   }, { passive: false, capture: true });
   document.addEventListener('wheel', (e) => {
-    const box = openBox();
+    const box = boxUnderTheFinger();
     if (!box || !box.contains(e.target as Node) || e.ctrlKey) return;
     if (!canScrollInside(e.target, box, e.deltaY) && e.cancelable) e.preventDefault();
   }, { passive: false, capture: true });

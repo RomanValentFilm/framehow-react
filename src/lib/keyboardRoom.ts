@@ -16,6 +16,14 @@
 import { trace } from './syncTrace';
 
 const KEYBOARD_MIN_PX = 120;   // less than this is a toolbar, not a keyboard
+/** A free area lower than this is a false reading, not a screen (15 Oct: with a
+ *  hardware keyboard iPadOS says 0). IT WAS 100 — AND AN iPHONE HELD SIDEWAYS
+ *  REALLY HAS LESS THAN THAT ABOVE ITS KEYBOARD (9 Dec, Roman's iPhone: the WRITE
+ *  box in landscape — OK under the keys, the box would not scroll, the page behind
+ *  did; the only way out was turning the phone). 320 high, the keys take about
+ *  230: some 90 are left, which was thrown away as "noise", so the box was never
+ *  fitted. A false reading is 0 or next to it. */
+const NOISE_PX = 40;
 
 /** THE FRAMEHOW APP SAYS HOW TALL THE KEYBOARD IS (4 Nov). In the app shell
  *  the keyboard lies over the page but the page is not told — the visual
@@ -54,7 +62,7 @@ function safeTopPx(): number {
  *  boxes were pushed up and their buttons covered). Height only; the width is
  *  never touched, so in portrait nothing widens. */
 let _box: HTMLElement | null = null;
-let _boxWas: { maxHeight: string; overflowY: string } | null = null;
+let _boxWas: { maxHeight: string; overflowY: string; overscroll: string } | null = null;
 
 /** A field being typed into: a text field, OR AN EDITABLE BLOCK (15 Oct,
  *  Roman: the text under a card in 3x2 is one — it was never watched here, so
@@ -127,7 +135,7 @@ function releaseSoon(): void {
   _releaseTimer = window.setTimeout(() => {
     _releaseTimer = null;
     const fa = freeArea();
-    const stillUp = !!fa && fa.height >= 100 && window.innerHeight - fa.height >= KEYBOARD_MIN_PX;
+    const stillUp = !!fa && fa.height >= NOISE_PX && window.innerHeight - fa.height >= KEYBOARD_MIN_PX;
     if (isTyping(document.activeElement) && stillUp) return;   // back in a field — keep the box
     release();
   }, RELEASE_GRACE_MS);
@@ -147,6 +155,7 @@ function release(): void {
   if (_box && _boxWas) {
     _box.style.maxHeight = _boxWas.maxHeight;
     _box.style.overflowY = _boxWas.overflowY;
+    _box.style.overscrollBehavior = _boxWas.overscroll;
   }
   _held = null; _was = null; _box = null; _boxWas = null;
 }
@@ -208,7 +217,7 @@ function fit(): void {
   // typed into, whoever took the field away.
   if (!typing) unpinPage();
   if (_short && active !== _short) letTall();
-  if (vv.height < 100) {
+  if (vv.height < NOISE_PX) {
     // THE HARDWARE-KEYBOARD SIGNATURE (15 Oct, Roman's logs): the zero reading
     // comes right at focus, before the first key. Safari then scrolls the PAGE
     // on every key to lift the caret above a keyboard that is not there — the
@@ -247,15 +256,19 @@ function fit(): void {
   overlay.style.bottom = 'auto';
   const box = boxOf(overlay, active!);
   if (box && _box !== box) {
-    if (_box && _boxWas) { _box.style.maxHeight = _boxWas.maxHeight; _box.style.overflowY = _boxWas.overflowY; }
+    if (_box && _boxWas) { _box.style.maxHeight = _boxWas.maxHeight; _box.style.overflowY = _boxWas.overflowY; _box.style.overscrollBehavior = _boxWas.overscroll; }
     _box = box;
-    _boxWas = { maxHeight: box.style.maxHeight, overflowY: box.style.overflowY };
+    _boxWas = { maxHeight: box.style.maxHeight, overflowY: box.style.overflowY, overscroll: box.style.overscrollBehavior };
+    trace(`keyboard: a box is fitted above the keys — ${Math.round(vv.height)} px free of ${window.innerHeight}${window.innerWidth > window.innerHeight ? ', landscape: the box is cut to that and scrolls in itself' : ''}`);
   }
+  // (a drag that reaches the box's end stays in the box — it does not move the page behind)
+  if (box) box.style.overscrollBehavior = 'contain';
   // LANDSCAPE ONLY (Roman, 13 Oct): in portrait the box keeps its size and is
   // only moved into the free part of the screen.
   const landscape = window.innerWidth > window.innerHeight;
   if (box && landscape) {
-    box.style.maxHeight = `${Math.max(120, vv.height - 16)}px`;
+    // (never taller than the room there is — on a phone held sideways that is under 100 px)
+    box.style.maxHeight = `${Math.max(60, Math.min(Math.max(120, vv.height - 16), vv.height - 6))}px`;
     box.style.overflowY = 'auto';
   } else if (box && _boxWas) {
     // PORTRAIT, A BOX TALLER THAN THE FREE AREA (5 Nov, Roman: the Groups box —

@@ -35,6 +35,12 @@ async function topOf(page: Page, sel: string): Promise<{ top: number; h: number;
 function wantTop(atCam: number, now: { h: number; vh: number }): number {
   return Math.max(0, Math.min(atCam, now.vh - Math.min(now.h, now.vh)));
 }
+/** TURNED WHILE THE CAMERA WAS OPEN: THE MIDDLE OF THE SCREEN (9 Dec, Roman's iPhone:
+ *  "the card you press should go to the same position, or middle when you turn the
+ *  device"). The same height on a screen of another shape was up at the edge. */
+function wantMiddle(now: { h: number; vh: number }): number {
+  return Math.max(0, Math.round((now.vh - now.h) / 2));
+}
 
 /** How far the card's middle is from the middle of the screen, in px. */
 async function offCentre(page: Page, fid: string): Promise<number> {
@@ -97,8 +103,8 @@ for (const [from, to] of [[[820, 1180], [1180, 820]], [[1180, 820], [820, 1180]]
     const viewAfter = await d.page.evaluate(() => (window as never as { __fh_test: { viewMode(): string } }).__fh_test.viewMode());
     expect(viewAfter, 'THE VIEW CHANGED while shooting (Roman: "come back to the same view")').toBe(viewBefore);
     const now = await topOf(d.page, selA);
-    say(`   the card's top now: ${now.top} px (must be ${wantTop(atCam, now)})`);
-    expect(Math.abs(now.top - wantTop(atCam, now)), 'THE CARD IS NOT BACK WHERE IT WAS WHEN CAM WAS PRESSED (Roman: "do not move the screen")')
+    say(`   the card's top now: ${now.top} px (must be ${wantMiddle(now)}, the middle — the device was turned)`);
+    expect(Math.abs(now.top - wantMiddle(now)), 'THE CARD IS NOT IN THE MIDDLE after a turn with the camera open (Roman, 9 Dec)')
       .toBeLessThanOrEqual(4);
     await d.close();
   });
@@ -232,8 +238,8 @@ test('turn while shooting on an iPhone: portrait → landscape, same view, same 
   expect(showing, 'THE CARD JUMPED BACK TO THE MAIN PICTURE (iPhone)').toBe(m ? `${m[1]} ${m[2]}` : 'main');
   const now = await topOf(d.page, selC);
   for (const l of (await d.log()).slice(0, 25).reverse()) say(`   app: ${l.trim()}`);   // newest last
-  say(`   the card's top now: ${now.top} px (must be ${wantTop(atCam, now)})`);
-  expect(Math.abs(now.top - wantTop(atCam, now)), 'the card is not back where it was at CAM (iPhone)').toBeLessThanOrEqual(4);
+  say(`   the card's top now: ${now.top} px (must be ${wantMiddle(now)}, the middle — the device was turned)`);
+  expect(Math.abs(now.top - wantMiddle(now)), 'the card is not in the middle after the turn (iPhone)').toBeLessThanOrEqual(4);
   await d.close();
 });
 
@@ -311,8 +317,8 @@ for (const view of ['both', 'main'] as const) test(`turn while shooting: iPad po
   say(`   the view: ${before} → ${after}`);
   expect(after, 'THE PHOTO LANDED IN ANOTHER VIEW (Roman: "it lands in 3x2 — it should land where I started")').toBe(before);
   const now = await topOf(d.page, `#mainScroll .frame-card[data-mfid="${fid}"]`);
-  say(`   the card's top: at CAM ${atCam} px, now ${now.top} px (must be ${wantTop(atCam, now)})`);
-  expect(Math.abs(now.top - wantTop(atCam, now)), 'the card is not back where it was at CAM').toBeLessThanOrEqual(4);
+  say(`   the card's top: at CAM ${atCam} px, now ${now.top} px (must be ${wantMiddle(now)}, the middle — the device was turned)`);
+  expect(Math.abs(now.top - wantMiddle(now)), 'the card is not in the middle after the turn').toBeLessThanOrEqual(4);
   await d.close();
 });
 
@@ -356,8 +362,8 @@ for (const [from, to] of [[[820, 1180], [1180, 820]], [[1180, 820], [820, 1180]]
   else {
     expect(after, 'THE VIEW CHANGED while shooting in a fitting').toBe(before);
     const now = await topOf(d.page, sel(fid));
-    say(`   card top: at CAM ${atCam} px, now ${now.top} px (must be ${wantTop(atCam, now)})`);
-    expect(Math.abs(now.top - wantTop(atCam, now)), 'the card is not back where it was at CAM (fitting)').toBeLessThanOrEqual(4);
+    say(`   card top: at CAM ${atCam} px, now ${now.top} px (must be ${wantMiddle(now)}, the middle — the device was turned)`);
+    expect(Math.abs(now.top - wantMiddle(now)), 'the card is not in the middle after the turn (fitting)').toBeLessThanOrEqual(4);
   }
   await d.close();
 });

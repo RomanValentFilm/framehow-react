@@ -36,7 +36,7 @@ import { fhTrack } from './tracking';
 import { trace } from './syncTrace';
 import { newFrameId } from './ids';
 import { drawFit } from './drawing';
-import { openCamera, getCameraTarget, clearCameraTarget, setOnCapturedImage, setOnFinalPhoto, setOnSeriesShot, setLastLandingReader, cameraSessionEnd } from './camera';
+import { openCamera, getCameraTarget, clearCameraTarget, setOnCapturedImage, setOnFinalPhoto, setOnSeriesShot, setLastLandingReader, cameraSessionEnd, cameraTurnedSinceCam } from './camera';
 import { recordTombstone } from './accountFlow';
 import { openFullscreen } from './fullscreen';
 import { openLoadPicturesSheet } from './loadPictures';
@@ -851,17 +851,25 @@ export function applyCapturedImage(dataURL: string, target: any): void {
     }
     return null;
   };
+  // TURNED WHILE THE CAMERA WAS OPEN: THE CARD GOES TO THE MIDDLE (9 Dec, Roman's
+  // iPhone: "the card you press should go to the same position, or middle when you
+  // turn the device"). The same height on a screen of another shape is another
+  // place — his log: "wanted top 31 … now 32" of 645, the card up at the edge.
+  // Not turned: exactly where it stood, as before (29 Oct).
+  const heldTheOtherWay = cameraTurnedSinceCam();
   const putBack = () => {
     const el = landedCard();
     if (!el || target.cardTop == null) { trace(`camera: card back in place — ${!el ? 'no card of this shot on screen' : 'no place was noted at CAM'}`); return; }
     const r = el.getBoundingClientRect();
-    const want = Math.max(0, Math.min(target.cardTop, window.innerHeight - Math.min(r.height, window.innerHeight)));
+    const want = heldTheOtherWay
+      ? Math.max(0, (window.innerHeight - r.height) / 2)
+      : Math.max(0, Math.min(target.cardTop, window.innerHeight - Math.min(r.height, window.innerHeight)));
     const move = Math.round(r.top - want);
     if (Math.abs(move) < 1) return;
     const sc = scrollerOf(el);
     if (sc) sc.scrollTop += move; else window.scrollBy(0, move);
     const after = Math.round(el.getBoundingClientRect().top);
-    trace(`camera: card back in place (remembered as the middle card: ${state().centerFid ?? 'none'}, this card: ${fid}) — wanted top ${Math.round(want)} (card ${Math.round(r.height)} px tall, screen ${window.innerHeight}), was ${Math.round(r.top)}, moved ${move} in ${sc ? (sc.id || sc.className.split(' ')[0] || 'a column') : 'the page'}, now ${after}`);
+    trace(`camera: card ${heldTheOtherWay ? 'to the middle (the device was turned while the camera was open)' : 'back in place'} (remembered as the middle card: ${state().centerFid ?? 'none'}, this card: ${fid}) — wanted top ${Math.round(want)} (card ${Math.round(r.height)} px tall, screen ${window.innerHeight}), was ${Math.round(r.top)}, moved ${move} in ${sc ? (sc.id || sc.className.split(' ')[0] || 'a column') : 'the page'}, now ${after}`);
   };
   // AFTER the bars are back (run 533: placed before showBarsNow, the bars then
   // pushed the card down by their own height — 135 px on the iPad, 43 on the iPhone).
