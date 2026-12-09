@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.381 · #933 (next)
+## v5.0.382 · #934 (next)
 What is in it so far (files only):
+- The notice "Please rotate the screen, the 3×2 view is available only in landscape view" is 95% black instead of 85% (Roman, 9 Dec) — the 3x2 page upright showed through it. globals.css, #g3RotateMsg only; the other notices stay 85%.
+
+## v5.0.381 · #933 — on dev, run 902 (9 Dec 14:06)
 - TURNING THE iPAD UPRIGHT IN 3x2 AND BACK DRAWS NOTHING (Roman, 117 shots, 9 Dec: "super slow"; measured 1.4 s frozen one way, 2.7 s back). His idea. The two strips are no longer drawn under the notice "Please rotate the screen…": turned back while it is up → 3x2 was never left, no redraw; a tap on the notice → the strips are drawn then; five seconds (the notice goes by itself, as before) → drawn then. Only for a turn of the device itself with the notice showing and no big view open; turns settled later (camera, SETUPS, shooting order), fitting projects and the library go as before. view.ts: handleOrientationFlip(liveTurn), _uprightOwed, goUpright, settleOn. Test 94 (three cases); test 50 taps the notice where the person stays upright.
 
 ## v5.0.380 · #932 — on dev, run 900 (9 Dec 13:06)

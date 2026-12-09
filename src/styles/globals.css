@@ -627,6 +627,9 @@
   .toast.show.toast-through{pointer-events:none;}   /* the storage notice only: it takes no tap, a tap goes through it (16 Nov) */
   .rotate-msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);z-index:400;opacity:0;pointer-events:none;transition:opacity .3s;}
   .rotate-msg.show{opacity:1;pointer-events:auto;}
+  /* The 3x2 notice alone is darker (9 Dec, Roman: 95%): since the strips are no
+     longer drawn under it, the 3x2 page upright shows through — not a view to look at. */
+  #g3RotateMsg{background:rgba(0,0,0,.95);}
   .rotate-msg .rotate-icon{display:block;margin:0 auto 16px;}
   .rotate-msg span{color:#fff;font-family:var(--font);font-size:22px;font-weight:700;text-align:center;line-height:1.4;letter-spacing:0.5px;padding:24px;}
   .swipe-hint{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.9);z-index:350;opacity:0;pointer-events:none;transition:opacity .3s;}
