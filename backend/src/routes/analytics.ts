@@ -1190,8 +1190,9 @@ router.get("/analytics/storage", async (c) => {
 
   const [perUserR, liveR, deletedR, unknownR] = await Promise.all([
     db.prepare(
-      `SELECT u.email, u.name, u.last_used_at,
+      `SELECT u.id, u.storage_limit_mb, u.email, u.name, u.last_used_at,
               (SELECT MAX(a.last_seen) FROM analytics_sessions a WHERE a.uid = u.id) AS stat_seen,
+              COALESCE((SELECT t.bytes FROM storage_totals t WHERE t.scope = 'user:' || u.id), 0) AS total_bytes,
               COUNT(DISTINCT CASE WHEN p.deleted_at IS NULL THEN p.id END) AS live_projects,
               COUNT(DISTINCT CASE WHEN p.deleted_at IS NOT NULL THEN p.id END) AS deleted_projects,
               COUNT(CASE WHEN p.deleted_at IS NULL THEN i.id END) AS pictures,
@@ -1205,7 +1206,7 @@ router.get("/analytics/storage", async (c) => {
          LEFT JOIN versions v ON v.frame_id = f.id
          LEFT JOIN images i ON i.version_id = v.id
         GROUP BY u.id ORDER BY live_bytes DESC`,
-    ).all<{ email: string; name: string | null; last_used_at: number | null; stat_seen: number | null; live_projects: number; deleted_projects: number; pictures: number; live_bytes: number; deleted_bytes: number; unknown_size: number }>(),
+    ).all<{ id: string; storage_limit_mb: number | null; email: string; name: string | null; last_used_at: number | null; stat_seen: number | null; total_bytes: number; live_projects: number; deleted_projects: number; pictures: number; live_bytes: number; deleted_bytes: number; unknown_size: number }>(),
     db.prepare(
       `SELECT COUNT(DISTINCT p.id) AS projects, COUNT(i.id) AS pictures, COALESCE(SUM(i.size_bytes), 0) AS bytes
          FROM projects p
@@ -1256,7 +1257,15 @@ router.get("/analytics/storage", async (c) => {
   const seenOf = (u: { last_used_at: number | null; stat_seen: number | null }) => Math.max(u.last_used_at ?? 0, u.stat_seen ?? 0);
   perUserR.results.sort((x, y) => seenOf(y) - seenOf(x));
   const rows = perUserR.results.map((u) => {
-    const pct = limit > 0 ? Math.round((u.live_bytes / limit) * 100) : 0;
+    // THE ACCOUNT'S REAL SIZE (9 Dec, Roman: "we need to see how big an account is, all
+    // picts together"): total_bytes is the figure the app shows the user and the one
+    // the limit is checked against — every file of the account, previews included.
+    // "Of limit" is counted from it (it was counted from the pictures in live projects).
+    // THIS ACCOUNT'S LIMIT (9 Dec): its own, if it was given one and that is higher
+    // than the general one — the same rule the server uses (storageLimitBytes).
+    const own = Number(u.storage_limit_mb) > 0 ? Number(u.storage_limit_mb) * 1048576 : 0;
+    const itsLimit = Math.max(limit, own);
+    const pct = itsLimit > 0 ? Math.round((u.total_bytes / itsLimit) * 100) : 0;
     const color = pct >= 80 ? "#ff6b6b" : "#ccc";
     // data-v = what a click on the column's title sorts by (23 Nov).
     return `<tr>
@@ -1264,8 +1273,16 @@ router.get("/analytics/storage", async (c) => {
       <td class="last-used" data-v="${seenOf(u)}">never</td>
       <td data-v="${u.live_projects}">${u.live_projects}${u.deleted_projects ? ` <span class="meta">+${u.deleted_projects} deleted</span>` : ""}</td>
       <td data-v="${u.pictures}">${u.pictures}${u.unknown_size ? ` <span class="meta">(${u.unknown_size} size unknown)</span>` : ""}</td>
-      <td data-v="${u.live_bytes}" style="color:${color}">${mb(u.live_bytes)} MB</td>
-      <td data-v="${u.live_bytes}" style="color:${color}">${pct} %</td>
+      <td data-v="${u.total_bytes}" style="color:${color}"><b>${mb(u.total_bytes)} MB</b></td>
+      <td data-v="${u.total_bytes}" style="color:${color}">${pct} %</td>
+      <td data-v="${Math.round(itsLimit / 1048576)}" style="white-space:nowrap">
+        <form method="post" action="/analytics/storage/limit" style="display:inline" onsubmit="return confirm('Set the storage limit of ${esc(u.name || u.email).replace(/'/g, "")} to ' + (this.mb.value ? this.mb.value + ' MB' : 'the general limit') + '?')">
+          <input type="hidden" name="owner" value="${esc(u.id)}">
+          <input name="mb" type="number" min="1" max="100000" step="1" value="${own ? Math.round(own / 1048576) : ""}" placeholder="general: ${mb(limit)}" title="Empty = the general limit" style="width:118px;background:#111;color:#ddd;border:1px solid #444;border-radius:4px;padding:2px 4px"> MB
+          <button class="expand-btn" style="margin:0 0 0 4px">Save</button>
+        </form>${own && own < limit ? ` <span class="meta">(general ${mb(limit)} is higher)</span>` : ""}
+      </td>
+      <td data-v="${u.live_bytes}" class="meta">${mb(u.live_bytes)} MB</td>
       <td data-v="${u.deleted_bytes}" class="meta">${u.deleted_bytes ? `${mb(u.deleted_bytes)} MB` : ""}</td>
     </tr>`;
   }).join("");
@@ -1276,7 +1293,7 @@ router.get("/analytics/storage", async (c) => {
 <p><a href="/analytics" style="color:#4fc3f7">← Analytics</a></p>
 <h1>Storage</h1>
 ${await storageBarHtml(c.env)}
-<p class="meta">Limit per account: ${mb(limit)} MB. Sizes are what the server has recorded; pictures uploaded before sizes were kept count as 0 until they are re-sent or measured.</p>
+<p class="meta">General limit per account: ${mb(limit)} MB. In the column <b>Limit</b> one account can be given a bigger one: type the megabytes and press Save; empty = the general limit. An account has its own limit or the general one, whichever is higher — it can only be raised this way. <b>Account total</b> is everything the account holds on the server (pictures, previews, files no project names yet) — the figure the user sees in the app and the one the limit uses. Sizes are what the server has recorded; pictures uploaded before sizes were kept count as 0 until they are re-sent or measured.</p>
 
 <div class="cards">
   <div class="card"><div class="num">${mb(liveR?.bytes ?? 0)} MB</div><div class="label">Live projects (${liveR?.projects ?? 0} projects, ${liveR?.pictures ?? 0} pictures)</div></div>
@@ -1287,7 +1304,7 @@ ${await storageBarHtml(c.env)}
 </div>
 
 <h2>Per account</h2>
-<table id="perAccount"><thead><tr><th>Account</th><th>Last seen</th><th>Projects</th><th>Pictures</th><th>Used</th><th>Of limit</th><th>In deleted</th></tr></thead>
+<table id="perAccount"><thead><tr><th>Account</th><th>Last seen</th><th>Projects</th><th>Pictures</th><th>Account total</th><th>Of limit</th><th>Limit</th><th>of it: pictures in projects</th><th>In deleted</th></tr></thead>
 <tbody>${rows}</tbody></table>
 <script>
 // LAST SEEN in this browser's own time (23 Nov, Roman). "online now" = the account talked to the server in
@@ -1317,6 +1334,25 @@ ${SORT_SCRIPT}</body></html>`;
 
 // Bring back an account deleted less than seven days ago, with its projects
 // (22 Sept). After the sweep has erased it there is nothing to bring back.
+// ONE ACCOUNT'S OWN STORAGE LIMIT (9 Dec, Roman). Behind the admin door like every
+// /analytics/* address. Megabytes, a whole number; empty = no limit of its own.
+// It can only raise: the server takes this or the general limit, whichever is higher.
+router.post("/analytics/storage/limit", async (c) => {
+  const form = await c.req.parseBody();
+  const owner = String(form["owner"] ?? "").trim();
+  const raw = String(form["mb"] ?? "").trim();
+  if (!owner) return c.json({ error: "owner_required" }, 400);
+  let mbValue: number | null = null;
+  if (raw !== "") {
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 100000) return c.json({ error: "bad_limit", message: "a whole number of megabytes, 1 to 100000 — or empty" }, 400);
+    mbValue = n;
+  }
+  const done = await c.env.DB.prepare("UPDATE users SET storage_limit_mb = ? WHERE id = ?").bind(mbValue, owner).run();
+  console.log(`[analytics] storage limit of ${owner} set to ${mbValue === null ? "the general limit" : mbValue + " MB"} (${done.meta?.changes ?? 0} row)`);
+  return c.redirect(`/analytics/storage`, 303);
+});
+
 // RECOUNT NOW (12 Oct): what the nightly sweep does to the figures, on
 // demand — the bucket is listed and the running totals set to the truth.
 router.post("/analytics/recount", async (c) => {

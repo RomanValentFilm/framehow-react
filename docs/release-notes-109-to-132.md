@@ -933,6 +933,13 @@ What is in it:
 What is in it:
 - A PENCIL TAP ON A REAL BUTTON PRESSES IT — Roman's rule, 8 Dec: "it has to be only, when a pencil actually clicks a real button". penTaps.ts: pencil only; down AND up on the same real button (<button> / role=button, not disabled); a tap (under 0.7 s, under 10 px); a touch the system took away never counts; and only if no click came by itself within 0.15 s (was 0.4; Roman: no waiting) — then that button is pressed once, a late system click is dropped. Everything else is only logged ("pencil tap on … — its click came / NO CLICK CAME (why nothing is done)"). His find: with the pencil, buttons in a box light up but nothing happens (log: "iPadOS expects the pencil: YES"). A wider first version (any element, also cancelled touches) he stopped before deploy. NOT PROVEN on the device.
 
-## v5.0.374 · #926 (next)
-What is in it so far (files only):
+## v5.0.374 · #926 — ON DEV (run 892, 8 Dec 16:27, "Dev is up"; test 91 passed; NOT live — needs a full run)
+What is in it:
 - THE PENCIL RULE OF v5.0.373 IS TAKEN OUT — IT BROKE THE MENU ON DEV (Roman, 16:25: "the menu opens and closes the moment I lift the pen"; his log: "menu: tap taken … opened", then "pencil tap on button#mainMenuBtn … NO CLICK CAME … the app presses it once", then "closed"). The Menu button acts on the touch itself and cancels its own click, so "no click came" was true for a tap that had worked. penTaps.ts is LOG ONLY again and says why in its head; nothing is pressed by the app. Never live.
+
+## v5.0.375 · #927 (next)
+What is in it so far (files only):
+- NEW GROUP / EDIT GROUP on a touch device: the keyboard waits for a tap on the name field, so the list of frames is seen (Roman, iPad, 9 Dec). With a mouse the cursor goes into the name as before.
+- ACCOUNT SETTINGS opens WITHOUT the keyboard (Roman on the iPad, build 11, 9 Dec): the name field no longer takes the cursor on opening, so the whole box is seen; the keyboard comes when a field is tapped. Other boxes unchanged.
+- SERVER (not the app): ONE ACCOUNT CAN HAVE A BIGGER STORAGE LIMIT (Roman, 9 Dec). users.storage_limit_mb (migration 0039, NULL = none). Rule: its own limit or the general one, whichever is HIGHER — can only raise; every account without one is exactly as before. Set on analytics → Storage → Per account, column "Limit" (admin only; POST /analytics/storage/limit). The app shows it by itself ("… of 2000 MB"). Sign-in reads the column with a fallback, so a server without the migration still signs people in. Test 92. Also there since run 893: column "Account total".
+- ACCOUNT CREATED box, agreed with Roman 9 Dec: "We've sent a confirmation email to <address>. Click the link in the email to confirm your email address — it unlocks the full 500 MB of storage. Until then your account has 150 MB." (was "We sent a mail to … Open the link in it …").

@@ -83,7 +83,7 @@ projects.get("/", async (c) => {
     .all<{ id: string; name: string; created_at: number; updated_at: number; deleted_at: number | null; kind: string | null }>();
   // The account's storage figure travels with the list (#533): the OPEN modal
   // shows it at the bottom, so it must be right even when nothing was pushed.
-  const storage = await storageFigure(c.env.DB, c.env, me.id, c.req.header(STORAGE_HEADER), !!me.email_verified);
+  const storage = await storageFigure(c.env.DB, c.env, me.id, c.req.header(STORAGE_HEADER), !!me.email_verified, me.storage_limit_mb ?? null);
   return c.json({ projects: result.results, storage });
 });
 
@@ -216,7 +216,7 @@ projects.delete("/:id/now", async (c) => {
   if (!row) return jsonError(c, 404, "not_found", "Project not found.");
   const r = await deleteProjectForGood(c.env.DB, c.env.IMAGES_BUCKET, me.id, row.id);
   console.log(`[storage] delete now: "${row.name}" (${row.id}) — files=${r.deletedFiles} keptShared=${r.keptShared} freed=${r.bytesFreed}B`);
-  const storage = await storageFigure(c.env.DB, c.env, me.id, c.req.header(STORAGE_HEADER), !!me.email_verified);
+  const storage = await storageFigure(c.env.DB, c.env, me.id, c.req.header(STORAGE_HEADER), !!me.email_verified, me.storage_limit_mb ?? null);
   return c.json({ ok: true, deleted_files: r.deletedFiles, kept_shared: r.keptShared, storage });
 });
 
@@ -291,9 +291,9 @@ projects.post("/:id/heartbeat", async (c) => {
     // person to open the project list.
     storage: {
       used: await userBytes(c.env.DB, me.id),
-      limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), !!me.email_verified),
+      limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), me),
       verified: !!me.email_verified,
-      full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), true),
+      full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), { email_verified: true, storage_limit_mb: me.storage_limit_mb ?? null }),
     },
   });
 });
@@ -649,7 +649,7 @@ projects.post("/:id/sync", async (c) => {
   // Storage quota: total of new images + existing images on this user's other
   // projects. We delete + reinsert the syncing project's images, so its old
   // bytes don't count; everyone else's do.
-  const storageLimit = storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), !!me.email_verified);
+  const storageLimit = storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), me);
   // A PICTURE DELETED IN THE LIBRARY NEVER COMES BACK (28 Oct, Roman): a device
   // that was offline when it was deleted may still push the card with it — the
   // picture row is dropped here, and the card keeps its "deleted" mark.
@@ -684,7 +684,7 @@ projects.post("/:id/sync", async (c) => {
       // `pending` is what this push carries: the app counts it on top of every
       // figure that follows, so a list answer (which cannot know about the
       // refused pictures) is not mistaken for "room again" (run 308).
-      storage: { used: otherImagesUsed + incomingBytes, limit: storageLimit, pending: incomingBytes, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), true) },
+      storage: { used: otherImagesUsed + incomingBytes, limit: storageLimit, pending: incomingBytes, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), { email_verified: true, storage_limit_mb: me.storage_limit_mb ?? null }) },
     }, 413);
   }
 
@@ -830,7 +830,7 @@ projects.post("/:id/sync", async (c) => {
     : {};
   // The account's storage figure, as it stands after this push (#533). One
   // small sum; the app shows it and raises the 80/90/95 % notices from it.
-  const storage = { used: await userBytes(c.env.DB, me.id) /* what is on the server — one figure everywhere (16 Nov, see storageFigure) */, limit: storageLimit, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), true) };
+  const storage = { used: await userBytes(c.env.DB, me.id) /* what is on the server — one figure everywhere (16 Nov, see storageFigure) */, limit: storageLimit, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header(STORAGE_HEADER), { email_verified: true, storage_limit_mb: me.storage_limit_mb ?? null }) };
   // Some frames were refused because they moved underneath this device. The
   // rest went in. The client shows the picker for these and nothing else.
   if (rejectedFrames.length > 0) {

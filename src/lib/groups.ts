@@ -417,7 +417,11 @@ function openGroupEditor(existing: FrameGroup | null): void {
 
   // Focus name input
   const nameInput = box.querySelector('.group-name-input') as HTMLInputElement;
-  setTimeout(() => nameInput.focus(), 100);
+  // ON A TOUCH DEVICE THE KEYBOARD WAITS FOR A TAP ON THE FIELD (9 Dec, Roman on
+  // the iPad, build 11: the keyboard came with the box and hid the list of
+  // frames — the box looked like a name field and nothing more). With a mouse
+  // and a real keyboard the cursor goes into the name as before.
+  if (!(navigator.maxTouchPoints > 0)) setTimeout(() => nameInput.focus(), 100);
 
   // Async: render thumbnails with strokes overlaid
   for (const f of s.frames) {

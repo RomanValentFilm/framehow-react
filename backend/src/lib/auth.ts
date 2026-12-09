@@ -17,6 +17,7 @@ interface UserRow {
   profession: string | null;
   email_verified: number;
   preferences: string | null;
+  storage_limit_mb?: number | null;
 }
 
 function sessionTtlMs(env: Env): number {
@@ -48,12 +49,25 @@ async function loadSession(
     .first<SessionRow>();
   if (!session) return null;
   if (session.expires_at <= Date.now()) return null;
-  const user = await c.env.DB
-    .prepare(
-      "SELECT id, name, email, profession, email_verified, preferences FROM users WHERE id = ? AND deleted_at IS NULL",
-    )
-    .bind(session.user_id)
-    .first<UserRow>();
+  // THE ACCOUNT'S OWN STORAGE LIMIT COMES ALONG (9 Dec). If the column is not
+  // there — a server deployed before its migration ran — the user is read as
+  // before, with no limit of its own: signing in can never fail over this.
+  let user: UserRow | null = null;
+  try {
+    user = await c.env.DB
+      .prepare(
+        "SELECT id, name, email, profession, email_verified, preferences, storage_limit_mb FROM users WHERE id = ? AND deleted_at IS NULL",
+      )
+      .bind(session.user_id)
+      .first<UserRow>();
+  } catch {
+    user = await c.env.DB
+      .prepare(
+        "SELECT id, name, email, profession, email_verified, preferences FROM users WHERE id = ? AND deleted_at IS NULL",
+      )
+      .bind(session.user_id)
+      .first<UserRow>();
+  }
   if (!user) return null;
   return { user, session };
 }
@@ -102,6 +116,7 @@ export const requireUser: MiddlewareHandler<{ Bindings: Env; Variables: AppVaria
     profession: result.user.profession,
     email_verified: result.user.email_verified === 1,
     preferences: result.user.preferences ?? null,   // the user's own defaults (#510)
+    storage_limit_mb: result.user.storage_limit_mb ?? null,   // this account's own limit, if any (9 Dec)
   });
   c.set("sessionId", result.session.id);
   await next();

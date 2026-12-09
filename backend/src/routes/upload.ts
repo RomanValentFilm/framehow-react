@@ -88,11 +88,11 @@ upload.post("/upload", requireUser, async (c) => {
 
   // THE WALL: this account, orphans included, may not pass its limit. The room
   // is TAKEN further down, in one step (reserveBytes) — see there.
-  const limit = storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), !!me.email_verified);
+  const limit = storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), me);
   const mine = await userBytes(c.env.DB, me.id);
   const fullAnswer = (used: number) => c.json({
     error: { code: "storage_full", message: "This account's storage is full." },
-    storage: { used, limit, pending: buf.byteLength, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), true) },
+    storage: { used, limit, pending: buf.byteLength, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), { email_verified: true, storage_limit_mb: me.storage_limit_mb ?? null }) },
   }, 413);
   if (mine + buf.byteLength > limit) {
     console.log(`[upload] refused: account ${me.id} at ${mine} + ${buf.byteLength} > ${limit}`);
@@ -105,7 +105,7 @@ upload.post("/upload", requireUser, async (c) => {
     console.log(`[upload] REFUSED AT THE CEILING: Framehow holds ${all} + ${buf.byteLength} > ${ceiling}`);
     return c.json({
       error: { code: "storage_full", message: "Framehow's storage is full for the moment." },
-      storage: { used: mine, limit, pending: buf.byteLength, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), true) },
+      storage: { used: mine, limit, pending: buf.byteLength, verified: !!me.email_verified, full_limit: storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), { email_verified: true, storage_limit_mb: me.storage_limit_mb ?? null }) },
     }, 413);
   }
 
@@ -252,7 +252,7 @@ upload.put("/thumbs/*", requireUser, async (c) => {
   const delta = buf.byteLength - (old?.size ?? 0);
   // The same wall as any picture: a full account gets no new previews (the
   // library then shows the picture itself).
-  const limit = storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), !!me.email_verified);
+  const limit = storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), me);
   if (delta > 0 && (await userBytes(c.env.DB, me.id)) + delta > limit) {
     return c.json({ error: { code: "storage_full", message: "This account's storage is full." } }, 413);
   }

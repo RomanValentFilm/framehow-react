@@ -9,7 +9,7 @@ SYNCHRONISATION
 It syncs instantly across your iPad, desktop, and iPhone. Or work offline.
 
 EXTRACT STORYBOARD FRAMES FROM PDF
-Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions (iPad & desktop only). You can manually adjust the results if needed. Extracted storyboards sync to all your devices.
+Framehow automatically extracts frames from the PDF, including frame numbers and text descriptions (it needs a bigger screen, so this step is for iPad & desktop only). You can manually adjust the results if needed. Extracted storyboards sync to ALL your devices.
 
 EDIT YOUR STORYBOARD
 Rearrange picture order, change frame numbers, edit text descriptions, draw, annotate, or choose features that fit your workflow.

@@ -44,6 +44,8 @@ export interface AuthedUser {
   email_verified: boolean;
   /** The user's own defaults, as JSON text (#510). */
   preferences?: string | null;
+  /** This account's own storage limit in MB, if it was given one (9 Dec) — never lowers, see storageLimitBytes. */
+  storage_limit_mb?: number | null;
 }
 
 export type AppVariables = {

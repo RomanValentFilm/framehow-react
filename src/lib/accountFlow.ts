@@ -387,7 +387,7 @@ export function openAccountModal(initialMode: AccountMode = 'signup'): Promise<A
           // and nothing said a mail had gone out — the person learned of it in
           // the inbox, or never. With the address typed, so a typo is seen now.
           void import('./modals').then((m) => m.showImportantNote('ACCOUNT CREATED',
-            `We sent a mail to ${email}. Open the link in it to confirm your email address — it unlocks the full 500 MB of storage. Until then your account has 150 MB.`));
+            `We've sent a confirmation email to ${email}. Click the link in the email to confirm your email address — it unlocks the full 500 MB of storage. Until then your account has 150 MB.`));
         } else {
           if (email.length === 0 || password.length === 0) {
             errorEl.textContent = 'Email and password are required.'; return;
@@ -2615,7 +2615,13 @@ export async function openAccountSettings(): Promise<void> {
   successEl.textContent = '';
   drawSettingsStorage();
   show('accountSettingsModal');
-  focusFirstInput('accountSettingsModal');
+  // NO CURSOR IN THE NAME FIELD ON OPENING (9 Dec, Roman on the iPad, build 11):
+  // the keyboard came at once, the box was cut to the room above the keys with
+  // its round bottom edge on them — it looked complete, and the buttons further
+  // down (password, sign out, delete) were out of sight with no hint they
+  // existed. One opens this box to LOOK; the keyboard comes when a field is
+  // tapped. The boxes that exist to be typed into (project name, log in, forgot
+  // password) still take the cursor.
 
   return new Promise((resolve) => {
     const closeBtn = el<HTMLButtonElement>('settingsClose');

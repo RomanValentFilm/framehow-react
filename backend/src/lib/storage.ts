@@ -29,7 +29,26 @@ const DEFAULT_LIMIT_MB = 350;
  *  350 MB default; the simulator's local worker (`FH_E2E=1`) may lower it per
  *  request with the `X-FH-Storage-Limit-MB` header so a test can fill an
  *  account in seconds. The header is ignored everywhere else. */
-export function storageLimitBytes(env: Env, requestHeader?: string | null, verified = true): number {
+/** Who the limit is for: just "confirmed or not" (as before), or the signed-in
+ *  user, who may carry a limit of its own. */
+export type LimitFor = boolean | { email_verified?: unknown; storage_limit_mb?: number | null };
+
+/** The account's own limit in bytes, or 0 when it has none. */
+function ownLimitBytes(who: LimitFor): number {
+  if (typeof who !== "object" || !who) return 0;
+  const mb = Number(who.storage_limit_mb);
+  return Number.isFinite(mb) && mb > 0 ? Math.round(mb * 1024 * 1024) : 0;
+}
+
+export function storageLimitBytes(env: Env, requestHeader?: string | null, who: LimitFor = true): number {
+  const verified = typeof who === "object" && who ? !!who.email_verified : !!who;
+  // ONE ACCOUNT RAISED BY HAND (9 Dec, Roman): it gets its own limit or the
+  // general one, WHICHEVER IS HIGHER. It can only raise; with no limit of its
+  // own (every account today) the answer is exactly what it was.
+  return Math.max(generalLimitBytes(env, requestHeader, verified), ownLimitBytes(who));
+}
+
+function generalLimitBytes(env: Env, requestHeader: string | null | undefined, verified: boolean): number {
   if (env.FH_E2E === "1" && requestHeader) {
     const mb = Number(requestHeader);
     if (Number.isFinite(mb) && mb > 0) return Math.round(mb * 1024 * 1024);
@@ -82,7 +101,7 @@ export async function sumUserImageBytes(
 /** `verified` false = the limit shown is the 150 MB allowance; `full_limit` is what confirming unlocks. */
 export interface StorageFigure { used: number; limit: number; verified?: boolean; full_limit?: number }
 
-export async function storageFigure(db: D1Database, env: Env, userId: string, header?: string | null, verified = true): Promise<StorageFigure> {
+export async function storageFigure(db: D1Database, env: Env, userId: string, header?: string | null, verified = true, ownLimitMb: number | null = null): Promise<StorageFigure> {
   // THE FIGURE IS WHAT THE ACCOUNT HAS ON THE SERVER. PERIOD. (Roman, 16 Nov:
   // "the server has to show what is on server, period. How we delete it is a
   // totally different thing.")
@@ -100,9 +119,9 @@ export async function storageFigure(db: D1Database, env: Env, userId: string, he
   // counting until the files are really gone; Delete now takes them off at once.
   return {
     used: await userBytes(db, userId),
-    limit: storageLimitBytes(env, header, verified),
+    limit: storageLimitBytes(env, header, { email_verified: verified, storage_limit_mb: ownLimitMb }),
     verified,
-    full_limit: storageLimitBytes(env, header, true),
+    full_limit: storageLimitBytes(env, header, { email_verified: true, storage_limit_mb: ownLimitMb }),
   };
 }
 

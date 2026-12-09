@@ -84,7 +84,6 @@
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>framehow.com</string>
-		<string>dev.framehow-react.pages.dev</string>
 		<string>localhost</string>
 	</array>
 </dict>
