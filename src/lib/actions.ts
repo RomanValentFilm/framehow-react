@@ -216,9 +216,12 @@ export function handleMainAction(action: string, fid: number, div: HTMLElement):
     addFrameToActiveGroup(nid, fid);
     addFrameToSortOrders(nid, fid);
     updateFrameBadge();
-    renderAll();
+    // ONE DRAWING OF THE PAGE, NOT TWO (9 Dec, Roman's log: "redraw: 107 shots in
+    // 234 ms" and at once "…in 226 ms"). The page was drawn here and then again
+    // inside flashNewFrame, which has to draw it itself so the new card is built
+    // with its outline. The first drawing showed nothing the second did not.
     // The new card is usually created below the fold on phones and tablets,
-    // so scroll to it — otherwise nothing appears to have happened.
+    // so flashNewFrame also scrolls to it — otherwise nothing appears to have happened.
     flashNewFrame(nid);
     void flushSyncNow(); // FRM-1: create new frame
   } else if (action === 'duplicate') {

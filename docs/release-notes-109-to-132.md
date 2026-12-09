@@ -948,6 +948,10 @@ What is in it:
 What is in it:
 - REDO IN SCRIBBLE (Roman, 9 Dec): a second arrow next to undo in the SCRIBBLE bar (title "Redo"), grey when there is nothing to bring back. Undo keeps what it took (strokes off the cards, or strokes brought back from an erase); redo puts that back and hands it to undo again; a new stroke or erase empties the list. Up to 50 steps, like undo. It marks the shots as changed and sends as every scribble does. Test 93, two devices.
 
-## v5.0.377 · #929 (next)
-What is in it so far (files only):
+## v5.0.377 · #929 — ON DEV (run 897, 9 Dec 12:18, "Dev is up"; 4 big-view tests passed incl. the new undo-an-erase test). NOT live — needs a full run.
+What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
+
+## v5.0.378 · #930 (next)
+What is in it so far (files only):
+- A NEW FRAME: THE PAGE IS DRAWN ONCE, NOT THREE TIMES (Roman, 107 shots on the iPad, 9 Dec: "takes a while, is not instant"; his log: 234 + 226 ms at the tap, 265 ms two seconds later). actions.ts: the drawing before flashNewFrame is gone (flashNewFrame draws the page itself, with the outline). helpers.ts: the outline is taken off the card after 1.4 s instead of redrawing the whole page. Same look, a third of the work.

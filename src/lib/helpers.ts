@@ -1021,19 +1021,17 @@ export function flashNewFrame(fid: number): void {
   window.clearTimeout(_newFrameTimer);
   _newFrameTimer = window.setTimeout(() => {
     _newFrameFid = null;
-    // Fullscreen is open — the card underneath is not on screen, so leave the
-    // page alone. Rebuilding here pulled the ground out from under the canvas
-    // the user had just opened to draw on.
-    if (document.querySelector('.fs-overlay')) return;
-    // Repaint once more so the highlight is taken off again. The rebuild
-    // changes every card's height for a moment and the page would settle back
-    // to where it was before the new frame — so hold the position across it.
-    const y = window.scrollY;
-    const rerender = (window as any).__fh_renderAll;
-    if (rerender) rerender();
-    const hold = () => { if (window.scrollY !== y) window.scrollTo(0, y); };
-    hold();
-    requestAnimationFrame(() => { hold(); requestAnimationFrame(hold); });
+    // THE HIGHLIGHT IS TAKEN OFF THE CARD, NOT THE PAGE DRAWN AGAIN (9 Dec, Roman,
+    // a project of 107 shots on the iPad: "when I create a new frame in 3x2 it
+    // takes a while, is not instant"). His log: 234 ms + 226 ms at the tap, and
+    // 265 ms two seconds later — the whole page drawn three times for one new
+    // card. This third one was only to take the outline off again. The outline
+    // is a one-time animation on the card; taking its mark off the card does the
+    // same, costs nothing, and moves nothing (the old way had to hold the page
+    // still while every card was rebuilt). A later redraw draws the card plain
+    // anyway, the frame being no longer "just added".
+    document.querySelectorAll('.frame-just-added, .g3-just-added')
+      .forEach((el) => el.classList.remove('frame-just-added', 'g3-just-added'));
   }, 1400);
 
   // Redraw now so the card is built with the highlight, then bring it on screen.
