@@ -6611,6 +6611,17 @@ export async function flowAccountOrSignIn(): Promise<void> {
       if (cp.projectId) {
         setTimeout(() => void tryPullFromCloud(), 500);
       }
+      // SIGNED IN BY HAND WITH NOTHING OPEN: THE PROJECT LIST COMES (9 Dec, Roman:
+      // "when you sign in… should not the open project modal open?"). At a START
+      // the app has always done this for a signed-in person with no project (see
+      // "surface the project list" at the end of the start); after a sign-in from
+      // the Menu it left the person on the empty screen. A project made while
+      // signed out is saved above, as before, and no list comes.
+      if (!cp.projectId && state().frames.length === 0) {
+        trace('signed in by hand with no project open — the project list comes');
+        dismissNewProjectModal();
+        await openProjectList();
+      }
     }
   }
 }

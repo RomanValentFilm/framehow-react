@@ -373,3 +373,27 @@ test('forgot password: the box asks, the answer never says who is a member, and 
   });
   expect(again.status, 'a used link is refused').toBeGreaterThanOrEqual(400);
 });
+
+// SIGNED IN BY HAND WITH NOTHING OPEN: THE PROJECT LIST COMES (9 December, Roman:
+// "when you sign in… should not the open project modal open?"). At a start the
+// app opens the list for a signed-in person with no project; after a sign-in
+// from the Menu it left them on the empty screen.
+test('account: signing in by hand with nothing open brings the project list', async ({ browser }) => {
+  const email = `byhand-${Date.now()}@example.com`;
+  const password = 'by-hand-password-1';
+  const made = await fetch(`${API}/auth/signup`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'By Hand', email, password, terms_agreed_at: Date.now() }),
+  });
+  expect(made.status, 'the account exists').toBeLessThan(300);
+
+  say('the app is opened by somebody not signed in, on the sign-in box');
+  const d = await Device.open(browser, 'signed-out', '', false, { openWith: '&signin=1' });
+  await expect(d.page.locator('#accountModal')).toBeVisible({ timeout: 15_000 });
+  await d.page.locator('#accountEmail').fill(email);
+  await d.page.locator('#accountPassword').fill(password);
+  await d.page.locator('#accountSubmit').click();
+  await expect(d.page.locator('#accountModal'), 'the sign-in box goes').toBeHidden({ timeout: 15_000 });
+  await expect(d.page.locator('#projectListModal'), 'NO PROJECT LIST after signing in by hand with nothing open').toBeVisible({ timeout: 15_000 });
+  await d.close();
+});

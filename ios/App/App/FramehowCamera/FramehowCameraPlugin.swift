@@ -263,12 +263,28 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
         // chip is free — the page beneath cannot draw, and when the hold began a few ms
         // before the move, the move was never seen. So the screen only becomes invisible
         // here; it is taken down in onPhoto, when the chip has finished.
+        // THE PICTURE BOX: THE CAMERA DISSOLVES INTO THE FULL VIEW (Roman, 9 Dec: "make a
+        // dissolve to the last shot's full view"). The MAX view is already up beneath;
+        // the camera's screen fades over a quarter second instead of vanishing, and only
+        // then counts as gone (the call answered, the visit ended).
+        if endedByBox {
+            let finish = seriesMayFinish
+            UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseInOut], animations: {
+                vc.view.alpha = 0
+            }, completion: { [weak self, weak vc] _ in
+                vc?.view.isHidden = true
+                vc?.view.alpha = 1
+                guard let self else { return }
+                if let c = self.webReadyCall { self.webReadyCall = nil; c.resolve(); self.bridge?.releaseCall(c) }
+                finish?(false)
+            })
+            return
+        }
         vc.view.isHidden = true
         if let c = webReadyCall { webReadyCall = nil; c.resolve(); bridge?.releaseCall(c) }
         // (a series: the web app has the screen — the visit may end; after the move, see endedByBox)
         let finish = seriesMayFinish
-        if endedByBox { finish?(false) }
-        else { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) { finish?(false) } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) { finish?(false) }
         // never left there unseen: if no photo comes (a failed capture), it goes after 4 s
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak vc] in
             guard let self, let vc, self.host === vc, vc.view.isHidden else { return }
