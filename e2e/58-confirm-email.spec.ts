@@ -18,7 +18,7 @@
 
 import { test, expect } from '@playwright/test';
 import * as zlib from 'zlib';
-import { Device, say } from './harness';
+import { Device, say, APP } from './harness';
 
 test.describe.configure({ timeout: 300_000 });
 
@@ -157,4 +157,41 @@ test('confirm email: 150 MB until the link is opened, the box points to the inbo
 
   await desktop.close();
   await ipad.close();
+});
+
+// THE LINK OF THE MAIL OPENS A PLAIN PAGE, NOT THE APP (9 December, Roman). He
+// confirmed a new account on the desktop where ANOTHER account was signed in: the
+// app started with that other account and said over it "your Framehow account now
+// has 500 MB". Now: a black page, one box, the address that was confirmed — no
+// app, no project, no account. A link used twice says it has expired.
+test('confirm email: the link of the mail opens a plain page that names the address — no app, no account on screen', async ({ browser }) => {
+  const email = `plain-${Date.now()}@example.com`;
+  const made = await (await fetch(`${API}/auth/signup`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Plain Page', email, password: 'plain-password-1', terms_agreed_at: Date.now() }),
+  })).json() as { session: { token: string }; user: { email_verified: boolean }; dev_token?: string };
+  expect(made.dev_token, 'the simulator can follow the link').toBeTruthy();
+
+  say('the link is opened in a browser where nobody is signed in');
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${APP}/app/confirm.html?token=${made.dev_token}`);
+  await expect(page.locator('#head')).toHaveText('EMAIL CONFIRMED', { timeout: 15_000 });
+  const body = (await page.locator('#body').textContent()) ?? '';
+  say(`   the box: EMAIL CONFIRMED / ${body.replace(/\n/g, ' / ')}`);
+  expect(body).toMatch(new RegExp(`^${email.replace(/[.+]/g, '\\$&')} now has \\d+ MB of storage\\.\\nYou can close this page and go back to Framehow\\.$`));
+  expect(page.url(), 'THE KEY STAYED IN THE ADDRESS BAR').not.toContain('token=');
+  expect(await page.locator('#mainToolbar, .view-bar, #projectListModal').count(), 'THE APP IS ON THE PAGE').toBe(0);
+
+  say('the server has the account as confirmed');
+  const login = await (await fetch(`${API}/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'plain-password-1' }),
+  })).json() as { user?: { email_verified?: boolean } };
+  expect(!!login.user?.email_verified, 'NOT CONFIRMED on the server after the page said so').toBe(true);
+
+  say('the same link once more: it has expired, and the page says what to do');
+  await page.goto(`${APP}/app/confirm.html?token=${made.dev_token}`);
+  await expect(page.locator('#head')).toHaveText('This confirmation link has expired.', { timeout: 15_000 });
+  await expect(page.locator('#body')).toHaveText('Open Framehow, sign in, and press "Resend mail" in the project list.');
+  await ctx.close();
 });

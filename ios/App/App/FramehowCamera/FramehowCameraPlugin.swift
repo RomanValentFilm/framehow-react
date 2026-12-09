@@ -40,6 +40,20 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
     /// THE SERIES (17 Nov): called when something happened that may end the visit —
     /// a real photo arrived, the web app took the screen over. Nil outside a series.
     private var seriesMayFinish: ((Bool) -> Void)?
+    /// DONE: THE CAMERA IS TAKEN DOWN AFTER THE PICTURE HAS TRAVELLED, NOT WITH IT
+    /// (Roman, 9 Dec, build 11 on the iPad: "you press DONE, the 3x2 view comes and then
+    /// a zoom out… weird double moment" — not after the fourth shot, which closes by
+    /// itself). After the last shot of a full series the real photo is still being made
+    /// when the screen is hidden, so the visit ends about a second later — after the
+    /// move. After DONE every photo is long there: the visit ended in the very instant
+    /// the screen was hidden — the screen taken down, the clock and battery put back,
+    /// the call answered — exactly when the web's picture starts to travel (300 ms).
+    /// Now the visit ends 600 ms after the screen is hidden. Not for a tap on the
+    /// picture box: there is no move there, the MAX view is already up.
+    private var endedByBox = false
+    /// Which visit of the camera this is — a visit that ends late must not clear the
+    /// note of the one that has started since.
+    private var visit = 0
 
     /// THE CLOCK AND BATTERY, HIDDEN OR SHOWN (Roman, 13 Nov: not over a picture in
     /// the MAX view). `hidden: true` takes them away, `false` brings them back.
@@ -84,6 +98,9 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
             cam.seriesMax = seriesMax
             self.model = cam
             self.seriesMayFinish = nil
+            self.endedByBox = false
+            self.visit += 1
+            let myVisit = self.visit
             weak var screenOfThisShot: UIViewController?
             var keyInForce = ratioKey
             // the series: how it ended ("full" = the last shot was taken, "done", "box"),
@@ -128,7 +145,7 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
                     if let s = self, let mine, s.host === mine { s.dismissScreen() }
                     cam.stop()
                     if let s = self, s.model === cam { s.model = nil }
-                    self?.seriesMayFinish = nil
+                    if let s = self, s.visit == myVisit { s.seriesMayFinish = nil }
                     call.resolve(["series": true, "count": photosOut, "reason": endedBy, "ratioKey": keyInForce])
                     self?.bridge?.releaseCall(call)
                 }
@@ -180,8 +197,24 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
                     // (close) — the hand-over of a single shot, without a new photo.
                     guard endedBy.isEmpty else { return }
                     endedBy = reason
+                    self?.endedByBox = (reason == "box")
+                    // DONE (Roman, 9 Dec): the live picture dissolves to the last shot (0.25 s),
+                    // the shot stands (0.25 s), then the screen goes and the web's copy of that
+                    // same shot travels into its card. The web app lands the shots meanwhile,
+                    // under the standing picture. A tap on the picture box waits for nothing:
+                    // the MAX view comes straight away, as before.
+                    if reason == "done" { cam.freezeOnLastShot() }
                     cam.closing = true
-                    self?.timeUp = true; self?.webReady = false
+                    self?.webReady = false
+                    if reason == "done" {
+                        self?.timeUp = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500)) { [weak self] in
+                            guard let s = self, s.visit == myVisit else { return }
+                            s.timeUp = true; s.goIfBothReady()
+                        }
+                    } else {
+                        self?.timeUp = true
+                    }
                     let f = cam.frameOnScreen
                     self?.notifyListeners("seriesDone", data: [
                         "reason": reason, "count": cam.shotsTaken, "ratioKey": keyInForce,
@@ -232,7 +265,10 @@ public class FramehowCameraPlugin: CAPPlugin, CAPBridgedPlugin {
         // here; it is taken down in onPhoto, when the chip has finished.
         vc.view.isHidden = true
         if let c = webReadyCall { webReadyCall = nil; c.resolve(); bridge?.releaseCall(c) }
-        seriesMayFinish?(false)          // (a series: the web app has the screen — the visit may end)
+        // (a series: the web app has the screen — the visit may end; after the move, see endedByBox)
+        let finish = seriesMayFinish
+        if endedByBox { finish?(false) }
+        else { DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) { finish?(false) } }
         // never left there unseen: if no photo comes (a failed capture), it goes after 4 s
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak vc] in
             guard let self, let vc, self.host === vc, vc.view.isHidden else { return }

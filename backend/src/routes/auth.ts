@@ -9,6 +9,7 @@ import {
 } from "../lib/crypto";
 import { sendPasswordResetEmail, sendWelcomeEmail, sendVerifyEmail } from "../lib/email";
 import { requireUser } from "../lib/auth";
+import { storageLimitBytes } from "../lib/storage";
 import { isEmail, isNonEmptyString, jsonError } from "../lib/response";
 import { allow, clear, ipOf } from "../lib/rateLimit";
 
@@ -417,11 +418,11 @@ auth.get("/verify-email", async (c) => {
 
   const user = await c.env.DB
     .prepare(
-      `SELECT id, email_verification_expires_at
+      `SELECT id, email, email_verification_expires_at
          FROM users WHERE email_verification_token_hash = ? AND deleted_at IS NULL LIMIT 1`,
     )
     .bind(tokenHash)
-    .first<{ id: string; email_verification_expires_at: number | null }>();
+    .first<{ id: string; email: string; email_verification_expires_at: number | null }>();
 
   if (!user || !user.email_verification_expires_at || user.email_verification_expires_at <= now) {
     return jsonError(c, 400, "token_invalid", "This verification link is invalid or has expired.");
@@ -439,7 +440,12 @@ auth.get("/verify-email", async (c) => {
     .bind(now, user.id)
     .run();
 
-  return c.json({ ok: true });
+  // WHOSE MAIL IT WAS (9 Dec, Roman): the link is opened on a plain page, or in an
+  // app where ANOTHER account is signed in — the answer names the address that was
+  // confirmed (the holder of the link is the holder of that mailbox), and the
+  // room it now has, so nobody is told "your account" about the wrong one.
+  const fullMb = Math.round(storageLimitBytes(c.env, c.req.header("X-FH-Storage-Limit-MB"), true) / 1048576);
+  return c.json({ ok: true, email: user.email, full_limit_mb: fullMb });
 });
 
 // ---------------------------------------------------------------------------

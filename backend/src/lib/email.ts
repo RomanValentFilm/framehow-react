@@ -125,8 +125,11 @@ export function resetLink(env: Env, token: string, asked?: string | null): strin
 // THE TWO MAILS — Roman's own words, 9 October. Do not reword without him.
 // ---------------------------------------------------------------------------
 
+// THE LINK OPENS A PLAIN PAGE, NOT THE APP (9 Dec, Roman — see public/confirm.html):
+// black, one box, the address that was confirmed. A link from an older mail
+// (…/?verify=) is still taken by the app.
 export function verifyLink(env: Env, token: string, asked?: string | null): string {
-  return `${appBase(env, asked)}/?verify=${encodeURIComponent(token)}`;
+  return `${appBase(env, asked)}/confirm.html?token=${encodeURIComponent(token)}`;
 }
 
 /** The welcome mail carries the confirmation link (9 Nov): one mail, not two.

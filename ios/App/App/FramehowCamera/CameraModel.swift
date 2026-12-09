@@ -46,6 +46,15 @@ final class CameraModel: NSObject, ObservableObject {
     /// drawn its own full-screen copy — then the shrink into the card starts from the same picture.
     @Published var frozen: UIImage?
     private var frozenPending: UIImage?
+    /// The last shot of this visit as the screen showed it at its shutter (the whole
+    /// live picture) — DONE dissolves to it before the picture travels (9 Dec).
+    private var lastWhole: UIImage?
+    /// DONE (Roman, 9 Dec): the live picture gives way to the last shot taken — that is
+    /// the picture that then travels into its card. Before, the live picture stood until
+    /// the screen went, and another picture came out from under it.
+    func freezeOnLastShot() {
+        if frozen == nil, let p = lastWhole { frozen = p }
+    }
     /// Where the frame lies on screen (points), set by the screen at every layout —
     /// the web app starts its shrink-into-the-card from exactly there.
     var frameOnScreen: CGRect = .zero
@@ -283,6 +292,7 @@ final class CameraModel: NSObject, ObservableObject {
             let boxUI: UIImage? = inSeries ? Self.ci.createCGImage(small, from: small.extent).map { UIImage(cgImage: $0) } : nil
             Task { @MainActor in
                 guard let self else { return }
+                if let f = frozenUI { self.lastWhole = f }
                 if closesTheCamera {
                     if self.flash { self.frozenPending = frozenUI } else { self.frozen = frozenUI }
                 }

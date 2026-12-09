@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Framehow</title>
+<!--
+  THE CONFIRMATION LINK OPENS THIS PAGE, NOT THE APP (9 Dec, Roman).
+  He confirmed a new account's mail on the desktop, where ANOTHER account was
+  signed in: the app started with that other account and said over it "your
+  Framehow account now has 500 MB". And from the App Store on, a link tapped in
+  Mail on the iPad opens Safari — the web app, signed out, empty.
+  Confirming needs nobody signed in: the link carries its own key. So: a black
+  page, one box, the address that was confirmed. No app, no project, no account
+  on screen. The open app learns it from the server at its next save.
+  The texts are Roman's (9 Dec). Do not reword without him.
+-->
+<style>
+  html,body{height:100%;margin:0;background:#000;}
+  body{display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;
+       font-family:-apple-system,BlinkMacSystemFont,sans-serif;}
+  .box{background:#1a1a1a;border-radius:12px;padding:24px;max-width:380px;width:100%;color:#fff;text-align:center;box-sizing:border-box;}
+  .head{color:#d52632;font-weight:700;font-size:15px;line-height:1.5;margin-bottom:12px;}
+  .body{font-size:14px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;}
+</style>
+</head>
+<body>
+<div class="box" id="box" hidden>
+  <div class="head" id="head"></div>
+  <div class="body" id="body"></div>
+</div>
+<script>
+(function () {
+  var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var API = local ? 'http://127.0.0.1:8787' : 'https://framehow-api.roman-cbd.workers.dev';
+  var token = new URLSearchParams(location.search).get('token') || '';
+  function say(head, body) {
+    document.getElementById('head').textContent = head;
+    document.getElementById('body').textContent = body;
+    document.getElementById('box').hidden = false;
+  }
+  var EXPIRED = ['This confirmation link has expired.', 'Open Framehow, sign in, and press "Resend mail" in the project list.'];
+  if (!token) { say(EXPIRED[0], EXPIRED[1]); return; }
+  // the key leaves the address bar at once (a reload, a shared screen)
+  try { history.replaceState({}, '', location.pathname); } catch (e) {}
+  fetch(API + '/auth/verify-email?token=' + encodeURIComponent(token))
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (a) {
+      if (a.ok && a.j && a.j.ok) {
+        var mb = a.j.full_limit_mb ? a.j.full_limit_mb + ' MB of' : 'its full';
+        say('EMAIL CONFIRMED', (a.j.email ? a.j.email + ' now has ' : 'Your Framehow account now has ') + mb + ' storage.\nYou can close this page and go back to Framehow.');
+      } else say(EXPIRED[0], EXPIRED[1]);
+    })
+    .catch(function () {
+      say('Framehow could not be reached.', 'Check your internet connection and open the link from the mail again.');
+    });
+})();
+</script>
+</body>
+</html>

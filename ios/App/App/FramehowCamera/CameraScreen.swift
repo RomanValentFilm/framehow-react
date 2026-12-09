@@ -206,6 +206,7 @@ struct CameraScreen: View {
                     Image(uiImage: fr).resizable().scaledToFit()
                         .frame(width: fg.chip.width, height: fg.chip.height)
                         .position(x: fg.chip.midX, y: fg.chip.midY)
+                        .transition(.opacity)     // (DONE: the live picture dissolves to the last shot — see below)
                 }
                 // FROM THE SHUTTER ON, ONLY THE PHOTO ON BLACK (Roman, 11 Nov, his recording):
                 // the frozen shot stood among the dimmed rest of the live picture and all the
@@ -230,6 +231,10 @@ struct CameraScreen: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
+            // DONE: A QUARTER SECOND FROM THE LIVE PICTURE TO THE LAST SHOT (Roman, 9 Dec).
+            // Only what changes together with `closing` is animated — the shot after the
+            // shutter appears at once, as before.
+            .animation(.easeInOut(duration: 0.25), value: cam.closing)
         }
         .ignoresSafeArea()
         // (The clock and battery are hidden by the app's own screen BEFORE this one comes —

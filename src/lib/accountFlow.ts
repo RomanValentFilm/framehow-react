@@ -2732,14 +2732,25 @@ export async function openAccountSettings(): Promise<void> {
 // ---------------------------------------------------------------------------
 async function confirmEmailFromLink(token: string): Promise<void> {
   try {
-    await api.get<{ ok: boolean }>(`/auth/verify-email?token=${encodeURIComponent(token)}`, getToken() ?? undefined);
+    const res = await api.get<{ ok: boolean; email?: string; full_limit_mb?: number }>(`/auth/verify-email?token=${encodeURIComponent(token)}`, getToken() ?? undefined);
     trace('email confirmed from the link');
     const u = getUser();
-    if (u) setUser({ ...u, email_verified: true });
+    // ONLY ITS OWN ACCOUNT IS MARKED (9 Dec, Roman: he confirmed a new account on
+    // the desktop where another one was signed in — the box said "your Framehow
+    // account" over the wrong one, and that one was marked confirmed on the device).
+    // New mails open a plain page (confirm.html); this is the link of an older mail.
+    const another = !!(u && res?.email && res.email.toLowerCase() !== String(u.email ?? '').toLowerCase());
+    if (another) trace('  (the link was of another account than the one signed in here — this one is left as it is)');
+    if (u && !another) setUser({ ...u, email_verified: true });
     // A BOX, NOT A TOAST (9 Nov, Roman): the person has just come from their
     // mail; two seconds of toast is easy to miss. The figure follows.
     const { showImportantNote } = await import('./modals');
     const full = lastStorageFigure()?.full_limit;
+    if (another) {
+      await showImportantNote('EMAIL CONFIRMED',
+        `${res.email} now has ${res.full_limit_mb ? `${res.full_limit_mb} MB of` : 'its full'} storage.`);
+      return;
+    }
     await showImportantNote('EMAIL CONFIRMED',
       `Thank you — your Framehow account now has ${full ? `${Math.round(full / 1048576)} MB of` : 'its full'} storage.`
       + (isLoggedIn() ? '' : ' Sign in to continue.'));
