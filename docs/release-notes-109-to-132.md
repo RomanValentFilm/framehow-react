@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.382 · #934 (next)
+## v5.0.383 · #935 (next)
 What is in it so far (files only):
+- LOG ONLY: after a turn two lines say WHICH SHOT the turn keeps (by its place in the story, as the camera line does), where it stood, which shot was really in the middle, and where it stands when settled. The camera line "card back in place" names the remembered middle card and its own. view.ts (shotNo, whereIs, reallyInTheMiddle), actions.ts.
+
+## v5.0.382 · #934 — on dev, run 903 (9 Dec 14:17)
 - The notice "Please rotate the screen, the 3×2 view is available only in landscape view" is 95% black instead of 85% (Roman, 9 Dec) — the 3x2 page upright showed through it. globals.css, #g3RotateMsg only; the other notices stay 85%.
 
 ## v5.0.381 · #933 — on dev, run 902 (9 Dec 14:06)

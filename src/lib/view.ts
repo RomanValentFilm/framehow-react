@@ -1268,6 +1268,34 @@ function forgetUprightOwed(): void {
   if (_uprightOwed) { window.clearTimeout(_uprightOwed.timer); _uprightOwed = null; }
 }
 
+/* WHICH SHOT, AND WHERE IT STANDS (9 Dec, Roman: "not sure the scroll stayed
+   where it should" after a photo and a turn there and back). The log named the
+   card by its inner number ("centre on 89") and the camera by the shot's place
+   ("shot 101") — nobody could tell whether they were the same card. LOG ONLY. */
+function shotNo(fid: string | number | null): string {
+  if (fid == null) return 'none';
+  const i = state().frames.findIndex((f) => String(f.id) === String(fid));
+  return i < 0 ? `card ${fid} (not in the project)` : `shot ${i + 1}`;
+}
+function whereIs(fid: string | number | null): string {
+  const t = fid == null ? null : anchorTargetFor(fid);
+  if (!t) return 'not on the page';
+  const r = t.getBoundingClientRect();
+  return `top ${Math.round(r.top)} of ${window.innerHeight}`;
+}
+function reallyInTheMiddle(): string {
+  const mode = state().currentViewMode;
+  const sel = mode === 'grid3x2' ? '#overviewScroll .grid3x2-card-wrap' : '#mainScroll .frame-card, #versionsScroll .frame-card';
+  let best: HTMLElement | null = null, d = Infinity;
+  document.querySelectorAll(sel).forEach((c) => {
+    const el = c as HTMLElement; if (!el.offsetParent) return;
+    const r = el.getBoundingClientRect(); const dist = Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
+    if (dist < d) { d = dist; best = el; }
+  });
+  const b = best as HTMLElement | null;
+  return shotNo(b ? (b.dataset.g3fid || b.dataset.mfid || b.dataset.vfid || null) : null);
+}
+
 /** After a turn the shot is centred seven times in 1.2 s while the layout settles. */
 function settleOn(fid: string | null): void {
   syncCardHeights();
@@ -1283,8 +1311,11 @@ function settleOn(fid: string | null): void {
       const t0 = performance.now();
       syncCardHeights();
       const t1 = performance.now();
+      const was = delay === 0 ? whereIs(fid) : '';
       scrollAnchorTo(fid, delay > 0);
       turnNote(`pass ${delay}: heights ${Math.round(t1 - t0)}, centre ${Math.round(performance.now() - t1)}`);
+      if (delay === 0) trace(`  the turn keeps ${shotNo(fid)} (the card remembered as the middle one); it stood at ${was}, really in the middle was ${reallyInTheMiddle()} — after centring: ${whereIs(fid)}`);
+      if (delay === 1200) trace(`  the turn has settled: ${shotNo(fid)} stands at ${whereIs(fid)}; in the middle: ${reallyInTheMiddle()}`);
     }, delay);
     _orientAnchorTimers.push(tid);
   });
