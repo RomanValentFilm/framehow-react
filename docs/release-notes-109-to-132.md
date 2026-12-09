@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.383 · #935 (next)
+## v5.0.384 · #936 (next)
 What is in it so far (files only):
+- ONCE THE STRIPS HAVE COME, TURNING BACK KEEPS THEM (Roman, 9 Dec: "the view has changed… when turning back to horizontal you turn the same new/latest on-screen view"). Upright from 3x2: turned back while the notice is up → 3x2 (never left). After a tap on the notice or the five seconds the two strips are the view; turning back to landscape stays in the strips (or whatever the person changed to) — 3x2 comes only when 3x2 is pressed. view.ts (stay: _returnTo3x2 off). Not changed: fitting, the library open, the big view open (no notice there). Test 94 cases 2 and 3.
+
+## v5.0.383 · #935 — on dev, run 904 (9 Dec 14:22)
 - LOG ONLY: after a turn two lines say WHICH SHOT the turn keeps (by its place in the story, as the camera line does), where it stood, which shot was really in the middle, and where it stands when settled. The camera line "card back in place" names the remembered middle card and its own. view.ts (shotNo, whereIs, reallyInTheMiddle), actions.ts.
 
 ## v5.0.382 · #934 — on dev, run 903 (9 Dec 14:17)

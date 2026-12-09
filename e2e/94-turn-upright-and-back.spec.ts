@@ -7,8 +7,8 @@
 //
 //   · turned back while the notice is up → 3x2 was never left, NO redraw at all.
 //   · a tap on the notice → the two strips, the same shot on screen; turning
-//     back brings 3x2 back, as before.
-//   · five seconds without a tap → the two strips, the notice gone, as before.
+//     back KEEPS the strips (the view has changed — Roman, 9 Dec).
+//   · five seconds without a tap → the two strips, the notice gone; the same.
 //
 //     npm run t -- -g "upright and back"
 //
@@ -90,7 +90,7 @@ test('upright and back in 3x2: turned back while the notice is up, nothing is dr
   await d.close();
 });
 
-test('upright and back in 3x2: a tap on the notice gives the two strips, turning back gives 3x2', async ({ browser }) => {
+test('upright and back in 3x2: a tap on the notice gives the two strips, turning back keeps them', async ({ browser }) => {
   const { d, fid } = await start(browser);
   await d.page.setViewportSize(UPRIGHT);
   await d.page.waitForTimeout(1200);
@@ -104,12 +104,13 @@ test('upright and back in 3x2: a tap on the notice gives the two strips, turning
   say(`   the two strips; shot 10 at ${c.top} px of ${c.vh}`);
   await appSays(d, 18);
   expect(c.ok, `SHOT 10 IS NOT ON SCREEN in the strips (top ${c.top} of ${c.vh})`).toBe(true);
-  say('turning back');
+  say('turning back: the strips are the view now, they stay (Roman, 9 Dec)');
   await d.page.setViewportSize(WIDE);
   await d.page.waitForTimeout(1800);
-  expect(await d.viewMode(), 'TURNING BACK DID NOT BRING 3x2').toBe('grid3x2');
-  const c2 = await inSight(d, `#overviewScroll .grid3x2-card-wrap[data-g3fid="${fid}"]`);
-  expect(c2.ok, `SHOT 10 IS NOT ON SCREEN back in 3x2 (top ${c2.top} of ${c2.vh})`).toBe(true);
+  expect(await d.viewMode(), 'TURNING BACK BROUGHT 3x2 BY ITSELF after the strips had come').toBe('both');
+  const c2 = await inSight(d, `#mainScroll .frame-card[data-mfid="${fid}"]`);
+  say(`   still the strips in landscape; shot 10 at ${c2.top} px of ${c2.vh}`);
+  expect(c2.ok, `SHOT 10 IS NOT ON SCREEN in the strips in landscape (top ${c2.top} of ${c2.vh})`).toBe(true);
   await d.close();
 });
 
@@ -125,5 +126,9 @@ test('upright and back in 3x2: five seconds without a tap give the two strips', 
   const c = await inSight(d, `#mainScroll .frame-card[data-mfid="${fid}"]`);
   say(`   the two strips; shot 10 at ${c.top} px of ${c.vh}`);
   expect(c.ok, `SHOT 10 IS NOT ON SCREEN in the strips (top ${c.top} of ${c.vh})`).toBe(true);
+  say('turning back: the strips stay');
+  await d.page.setViewportSize(WIDE);
+  await d.page.waitForTimeout(1800);
+  expect(await d.viewMode(), 'TURNING BACK BROUGHT 3x2 BY ITSELF after the five seconds').toBe('both');
   await d.close();
 });

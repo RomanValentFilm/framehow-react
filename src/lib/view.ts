@@ -1504,6 +1504,13 @@ export function handleOrientationFlip(liveTurn = false): void {
         trace(`staying upright (${how}): the strips are drawn now`);
         useStore.setState({ scrollHideGuard: Date.now() + 1500 });
         goUpright();
+        // THE STRIPS ARE THE VIEW NOW (9 Dec, Roman: "this means the view has
+        // changed… when turning back to horizontal you turn the same new/latest
+        // on-screen view"). Turning back does not bring 3x2 by itself any more —
+        // only pressing 3x2 does. (Turned back while the notice was still up,
+        // 3x2 was never left: see above.)
+        (window as any)._returnTo3x2 = false;
+        (window as any)._openIn3x2 = undefined;
         settleOn(fid ?? null);
       };
       mine.timer = window.setTimeout(() => stay('five seconds passed'), 5000);
