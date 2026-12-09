@@ -80,11 +80,36 @@ export function renderAll(): void {
     renderAllNow();
   } finally {
     const took = Math.round(performance.now() - began);
-    if (took > 100) trace(`redraw: ${state().frames.length} shots in ${took} ms   (${who.slice(0, 60)})`);
+    if (took > 100) {
+      trace(`redraw: ${state().frames.length} shots in ${took} ms   (${who.slice(0, 60)})`);
+      // WHERE THE TIME GOES (9 Dec, Roman's iPad, 113 shots: a new frame and a
+      // turn each take a quarter second). Measured, not guessed: the parts of
+      // this one redraw, and how long the device then needs to lay the page out
+      // and show it. A log line only — nothing is done differently.
+      const parts = _parts.map(([name, ms]) => `${name} ${Math.round(ms)}`).join(' · ');
+      const view = state().currentViewMode;
+      const ended = performance.now();
+      requestAnimationFrame(() => {
+        const toFrame = Math.round(performance.now() - ended);
+        requestAnimationFrame(() => {
+          trace(`  redraw parts (ms, view ${view}): ${parts} · then until the screen shows it: ${toFrame} + ${Math.round(performance.now() - ended) - toFrame}`);
+        });
+      });
+    }
   }
 }
 
+/** The parts of the last redraw and what each took (log only — see renderAll). */
+let _parts: [string, number][] = [];
+let _partFrom = 0;
+function partDone(name: string): void {
+  const now = performance.now();
+  _parts.push([name, now - _partFrom]);
+  _partFrom = now;
+}
+
 function renderAllNow(): void {
+  _parts = []; _partFrom = performance.now();
   saveOpenTextEdits();
   saveOpenTableEdits();
 
@@ -239,6 +264,8 @@ function renderAllNow(): void {
   // Build all frame cards into fragments FIRST (offscreen), then swap
   // into the DOM in one shot. Eliminates the blank-flash that happened
   // when innerHTML='' cleared everything before rebuilding.
+  partDone('before the cards');
+  let _tMain = 0, _tStrips = 0, _tSide = 0;
   const mainFrag = document.createDocumentFragment();
   const verFrag = document.createDocumentFragment();
   const floorFrag = document.createDocumentFragment();
@@ -246,13 +273,16 @@ function renderAllNow(): void {
   const needsFrag = document.createDocumentFragment();
   const notesFrag = document.createDocumentFragment();
   visibleFrames.forEach((f) => {
+    const t0 = performance.now();
     mainFrag.appendChild(buildMainFrame(f));
+    const t1 = performance.now();
     if (s.needsStripVisible) {
       needsFrag.appendChild(buildNeedsCard(f.id));
     }
     if (s.notesStripVisible) {
       notesFrag.appendChild(buildNotesCard(f.id));
     }
+    const t2 = performance.now();
     verFrag.appendChild(buildVersionFrame(f.id));
     if (s.activeStrips.includes('floor')) {
       floorFrag.appendChild(buildVersionFrame(f.id, 'floor'));
@@ -260,7 +290,11 @@ function renderAllNow(): void {
     if (s.activeStrips.includes('refs')) {
       refsFrag.appendChild(buildVersionFrame(f.id, 'refs'));
     }
+    const t3 = performance.now();
+    _tMain += t1 - t0; _tSide += t2 - t1; _tStrips += t3 - t2;
   });
+  _parts.push(['main cards built', _tMain], ['strip cards built', _tStrips], ['needs/notes cards built', _tSide]);
+  _partFrom = performance.now();
   // KEEP THE PAGE WHERE THE PERSON PUT IT (#363).
   //
   // Emptying a column sets its scroll back to the top, and building it again
@@ -325,6 +359,7 @@ function renderAllNow(): void {
   if (notesScrollEl && !beingTypedIn(notesScrollEl)) {
     notesScrollEl.replaceChildren(s.notesStripVisible ? notesFrag : document.createDocumentFragment());
   }
+  partDone('cards put on the page');
   if (s.currentViewMode === 'overview') {
     const fn = (window as any).__fh_renderOverview;
     if (fn) fn();
@@ -336,6 +371,7 @@ function renderAllNow(): void {
     if (fn) fn();
   }
 
+  partDone('the view of its own (3x2 / versions)');
   // ...and back where it was (#363).
   //
   // Several times, as the layout settles. Putting it back immediately is not
@@ -377,6 +413,7 @@ function renderAllNow(): void {
   // Sync SETUPS button active state
   document.getElementById('setupsBtn')?.classList.toggle('active', state().setupMode);
   requestAnimationFrame(() => scheduleSyncHeights());
+  partDone('page put back, badges');
 }
 
 export function buildMainFrame(f: any): HTMLElement {

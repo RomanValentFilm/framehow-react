@@ -952,6 +952,10 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.378 · #930 (next)
+## v5.0.379 · #931 (next)
+What is in it so far (files only):
+- LOG ONLY: "redraw parts" — after every redraw over 100 ms one more line says what each part took (before the cards, main cards, strip cards, needs/notes cards, cards put on the page, the view of its own, page put back) and how long until the screen shows it. render.ts. Nothing is done differently. (Roman, 113 shots: a new frame and a turn take a quarter second — measure before deciding.)
+
+## v5.0.378 · #930 — on dev, run 898 (9 Dec 12:46)
 What is in it so far (files only):
 - A NEW FRAME: THE PAGE IS DRAWN ONCE, NOT THREE TIMES (Roman, 107 shots on the iPad, 9 Dec: "takes a while, is not instant"; his log: 234 + 226 ms at the tap, 265 ms two seconds later). actions.ts: the drawing before flashNewFrame is gone (flashNewFrame draws the page itself, with the outline). helpers.ts: the outline is taken off the card after 1.4 s instead of redrawing the whole page. Same look, a third of the work.
