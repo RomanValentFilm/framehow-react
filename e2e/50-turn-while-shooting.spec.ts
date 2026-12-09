@@ -281,6 +281,10 @@ for (const view of ['both', 'main'] as const) test(`turn while shooting: iPad po
   say('3x2 in landscape; an ordinary turn to portrait (no camera)');
   await d.page.setViewportSize({ width: 820, height: 1180 });
   await d.page.waitForTimeout(1500);
+  // (9 Dec: the strips are drawn when the person STAYS upright — a tap on the
+  // notice, or five seconds. The person here stays: the notice is tapped.)
+  await d.page.locator('#g3RotateMsg.show').click();
+  await d.page.waitForTimeout(1500);
   say(`   the view after the ordinary turn: ${await vm(d)}`);
   if (view === 'main') { await d.setView('main'); await d.page.waitForTimeout(600); }
   const before = await vm(d);

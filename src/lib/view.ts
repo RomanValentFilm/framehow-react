@@ -1251,7 +1251,51 @@ function watchTheTurn(why: string): void {
   requestAnimationFrame(tick);
 }
 
-export function handleOrientationFlip(): void {
+/* THE STRIPS ARE NOT DRAWN UNDER THE NOTICE (9 Dec, Roman's iPad, 117 shots).
+   Turning the iPad upright in 3x2 drew the two strips at once — under the
+   notice "Please rotate the screen…" — and turning back drew 3x2 again: his
+   log, 1.4 s frozen one way and 2.7 s the other, for a page nobody had asked
+   for. His idea: do not draw what lies under the notice unless the person
+   stays upright.
+     · turned back while the notice is up → 3x2 was never left; nothing is drawn.
+     · a tap on the notice → the strips are drawn then.
+     · five seconds (when the notice goes by itself, as before) → drawn then.
+   Only for a turn of the device itself with the notice showing and nothing
+   lying over the page. A turn that is SETTLED LATER (after the camera, after
+   SETUPS or a shooting order) and a turn under the big view go as before. */
+let _uprightOwed: { timer: number } | null = null;
+function forgetUprightOwed(): void {
+  if (_uprightOwed) { window.clearTimeout(_uprightOwed.timer); _uprightOwed = null; }
+}
+
+/** After a turn the shot is centred seven times in 1.2 s while the layout settles. */
+function settleOn(fid: string | null): void {
+  syncCardHeights();
+  if (!fid) return;
+  // Cancel any previous orientation-anchor timers
+  _orientAnchorTimers.forEach(clearTimeout);
+  _orientAnchorTimers.length = 0;
+  // (after a turn the shot is centred seven times in 1.2 s while the layout settles —
+  // on purpose; it is SAID once: list item 11, Roman's log 19 Nov 15:41:53)
+  turnNote('the turn\'s own work done (view switched, page drawn)');
+  [0, 50, 150, 300, 500, 800, 1200].forEach((delay) => {
+    const tid = window.setTimeout(() => {
+      const t0 = performance.now();
+      syncCardHeights();
+      const t1 = performance.now();
+      scrollAnchorTo(fid, delay > 0);
+      turnNote(`pass ${delay}: heights ${Math.round(t1 - t0)}, centre ${Math.round(performance.now() - t1)}`);
+    }, delay);
+    _orientAnchorTimers.push(tid);
+  });
+
+  // Single toolbar reset after layout fully settles
+  setTimeout(() => {
+    resetToolbarState();
+  }, 1600);
+}
+
+export function handleOrientationFlip(liveTurn = false): void {
   const newW = window.innerWidth,
     newH = window.innerHeight;
   const lastW = (window as any)._lastWinW || newW;
@@ -1303,6 +1347,10 @@ export function handleOrientationFlip(): void {
   if (g3Overlay && nowLandscape) g3Overlay.classList.remove('show');
   if (busyElsewhere) { g3Overlay?.classList.remove('show'); return; }
   if (!flipped) return;
+  if (_uprightOwed && nowLandscape) {
+    trace('turned back while the notice was up: 3x2 was never left — nothing is drawn again');
+    forgetUprightOwed();
+  }
 
   // Block scroll handler during the entire orientation transition.
   // Don't touch toolbar state now — scrollY is unreliable during resize.
@@ -1362,6 +1410,12 @@ export function handleOrientationFlip(): void {
     if (detailBtnLand) detailBtnLand.classList.add('active');
   } else if (!isPhone && newH > newW && state().currentViewMode === 'grid3x2') {
     // iPad/tablet rotated to portrait while in 3x2:
+    // (FITTING projects hide the CAST BOARD button in portrait, so the message
+    // would be telling the user about a view they cannot reach from here.
+    // Nor while the LIBRARY lies over the page (28 Oct, Roman's iPad): the 3x2
+    // view underneath is not what the person is looking at.)
+    const g3Msg = state().projectType === 'fitting' || document.body.classList.contains('picts-open') ? null : document.getElementById('g3RotateMsg');
+    const goUpright = () => {
     // Remember we came from 3x2 so rotating back restores it
     (window as any)._returnTo3x2 = true;
     // THE VERSIONS OPEN IN 3x2 ARE NOT FORGOTTEN BY A TURN (18 Nov, Roman: "when you are
@@ -1406,17 +1460,35 @@ export function handleOrientationFlip(): void {
     useStore.setState({ scrollHideGuard: Date.now() + 2000 });
     // Scroll to top so bars stay visible naturally after guard expires
     window.scrollTo(0, 0);
-    // 5. Show rotate overlay on top — user taps to dismiss.
-    // FITTING projects hide the CAST BOARD button in portrait, so the message
-    // would be telling the user about a view they cannot reach from here.
-    // Nor while the LIBRARY lies over the page (28 Oct, Roman's iPad): the 3x2
-    // view underneath is not what the person is looking at.
-    const g3Msg = state().projectType === 'fitting' || document.body.classList.contains('picts-open') ? null : document.getElementById('g3RotateMsg');
-    if (g3Msg) {
+    };
+    if (liveTurn && g3Msg && inBigView == null) {
+      // THE NOTICE FIRST, THE STRIPS ONLY IF THE PERSON STAYS (see _uprightOwed).
+      forgetUprightOwed();
+      const mine = { timer: 0 };
+      const stay = (how: string) => {
+        if (_uprightOwed !== mine) return;
+        forgetUprightOwed();
+        g3Msg.classList.remove('show');
+        if (!(window.innerHeight > window.innerWidth) || state().currentViewMode !== 'grid3x2') return;
+        trace(`staying upright (${how}): the strips are drawn now`);
+        useStore.setState({ scrollHideGuard: Date.now() + 1500 });
+        goUpright();
+        settleOn(fid ?? null);
+      };
+      mine.timer = window.setTimeout(() => stay('five seconds passed'), 5000);
+      _uprightOwed = mine;
       g3Msg.classList.add('show');
-      const dismiss = () => { g3Msg.classList.remove('show'); };
-      g3Msg.addEventListener('click', dismiss, { once: true });
-      setTimeout(dismiss, 5000);
+      g3Msg.addEventListener('click', () => stay('the notice was tapped'), { once: true });
+      trace('turn to upright in 3x2: the notice is up and 3x2 stays underneath as it is — the strips are drawn at a tap or after five seconds, not at all if turned back');
+    } else {
+      goUpright();
+      // 5. Show rotate overlay on top — user taps to dismiss.
+      if (g3Msg) {
+        g3Msg.classList.add('show');
+        const dismiss = () => { g3Msg.classList.remove('show'); };
+        g3Msg.addEventListener('click', dismiss, { once: true });
+        setTimeout(dismiss, 5000);
+      }
     }
     syncCardHeights();
   } else if (!isPhone && newW > newH && (window as any)._returnTo3x2) {
@@ -1446,7 +1518,8 @@ export function handleOrientationFlip(): void {
   }
   // iPad (non-Pro): enforce strip limits on orientation change
   // Use maxTouchPoints instead of isTouch — works even with Magic Keyboard attached
-  if (!isPhone && navigator.maxTouchPoints > 1 && Math.min(newW, newH) <= 830) {
+  // (not while the notice is up over 3x2: the strips are not what is shown)
+  if (!_uprightOwed && !isPhone && navigator.maxTouchPoints > 1 && Math.min(newW, newH) <= 830) {
     const s = state();
     const maxStrips = newH > newW ? 3 : 4;
     // NOTES COUNTS TOO (#485) — the same omission as the two in init.ts.
@@ -1462,29 +1535,7 @@ export function handleOrientationFlip(): void {
       if (renderAll) renderAll();
     }
   }
-  syncCardHeights();
-  if (!fid) return;
-  // Cancel any previous orientation-anchor timers
-  _orientAnchorTimers.forEach(clearTimeout);
-  _orientAnchorTimers.length = 0;
-  // (after a turn the shot is centred seven times in 1.2 s while the layout settles —
-  // on purpose; it is SAID once: list item 11, Roman's log 19 Nov 15:41:53)
-  turnNote('the turn\'s own work done (view switched, page drawn)');
-  [0, 50, 150, 300, 500, 800, 1200].forEach((delay) => {
-    const tid = window.setTimeout(() => {
-      const t0 = performance.now();
-      syncCardHeights();
-      const t1 = performance.now();
-      scrollAnchorTo(fid, delay > 0);
-      turnNote(`pass ${delay}: heights ${Math.round(t1 - t0)}, centre ${Math.round(performance.now() - t1)}`);
-    }, delay);
-    _orientAnchorTimers.push(tid);
-  });
-
-  // Single toolbar reset after layout fully settles
-  setTimeout(() => {
-    resetToolbarState();
-  }, 1600);
+  settleOn(fid ?? null);
 }
 
 export function wireScrollHandlers(): void {
@@ -1535,7 +1586,7 @@ export function wireScrollHandlers(): void {
       const tH = performance.now();
       syncCardHeights();
       if (orientChanged) turnNote(`heights before the turn's work ${Math.round(performance.now() - tH)}`);
-      handleOrientationFlip();  // does its own multi-delay anchoring when flipped
+      handleOrientationFlip(true);  // does its own multi-delay anchoring when flipped
       // Recalc grid3x2 margins on resize — wrap in rAF so layout is settled
       if (state().currentViewMode === 'grid3x2') {
         requestAnimationFrame(() => {
@@ -1557,7 +1608,7 @@ export function wireScrollHandlers(): void {
       const tH = performance.now();
       syncCardHeights();
       turnNote(`heights before the turn's work ${Math.round(performance.now() - tH)}`);
-      handleOrientationFlip();  // does its own multi-delay anchoring when flipped
+      handleOrientationFlip(true);  // does its own multi-delay anchoring when flipped
     }, 200);
   });
 

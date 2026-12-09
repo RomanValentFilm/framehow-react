@@ -76,6 +76,8 @@ export function renderAll(): void {
   const said = (window as unknown as { __fh_renderWhy?: string }).__fh_renderWhy;
   (window as unknown as { __fh_renderWhy?: string }).__fh_renderWhy = undefined;
   const who = said ?? new Error().stack?.split('\n')[2]?.trim().replace(/^at /, '') ?? '?';
+  // (the last few, with who asked — a test that counts redraws can say whose they were)
+  { const w = window as unknown as { __fh_redrawWho?: string[] }; (w.__fh_redrawWho ??= []).push(who.slice(0, 90)); if (w.__fh_redrawWho.length > 12) w.__fh_redrawWho.shift(); }
   try {
     renderAllNow();
   } finally {
