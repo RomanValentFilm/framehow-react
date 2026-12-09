@@ -1216,6 +1216,41 @@ export function cancelOrientAnchors(): void {
   _orientAnchorTimers.length = 0;
 }
 
+/* THE TURN, TIMED (9 Dec, Roman's iPad, 115 shots: a turn in 3x2 is "super
+   slow"; his log: the redraw takes 250 ms, but the screen then needs 0.8 s and
+   2.1 s more). LOG ONLY — nothing is done differently. From the moment the
+   device says it turned, for three seconds: every stretch in which the screen
+   stood still for more than 100 ms (when, how long), what the turn's own work
+   took, and what each of the seven settling passes took. */
+let _turnAt = 0;
+let _turnNotes: string[] = [];
+let _turnWatching = false;
+function turnNote(text: string): void {
+  if (!_turnAt) return;
+  _turnNotes.push(`+${Math.round(performance.now() - _turnAt)} ${text}`);
+}
+function watchTheTurn(why: string): void {
+  if (_turnWatching) { turnNote(why); return; }
+  _turnWatching = true;
+  _turnAt = performance.now();
+  _turnNotes = [`+0 ${why}`];
+  const redrawsBefore = (window as unknown as { __fh_redraws?: number }).__fh_redraws ?? 0;
+  let last = _turnAt;
+  const stills: string[] = [];
+  const tick = () => {
+    const now = performance.now();
+    if (now - last > 100) stills.push(`+${Math.round(last - _turnAt)} for ${Math.round(now - last)} ms`);
+    last = now;
+    if (now - _turnAt < 3000) { requestAnimationFrame(tick); return; }
+    const redraws = ((window as unknown as { __fh_redraws?: number }).__fh_redraws ?? 0) - redrawsBefore;
+    trace(`THE TURN, three seconds of it (ms after the device said it turned) — ${redraws} redraw(s), ${document.querySelectorAll('.frame-card').length} cards on the page`);
+    trace(`  the screen stood still: ${stills.length ? stills.join(' · ') : 'never for more than 100 ms'}`);
+    trace(`  the work: ${_turnNotes.join(' · ')}`);
+    _turnWatching = false; _turnAt = 0;
+  };
+  requestAnimationFrame(tick);
+}
+
 export function handleOrientationFlip(): void {
   const newW = window.innerWidth,
     newH = window.innerHeight;
@@ -1434,10 +1469,14 @@ export function handleOrientationFlip(): void {
   _orientAnchorTimers.length = 0;
   // (after a turn the shot is centred seven times in 1.2 s while the layout settles —
   // on purpose; it is SAID once: list item 11, Roman's log 19 Nov 15:41:53)
+  turnNote('the turn\'s own work done (view switched, page drawn)');
   [0, 50, 150, 300, 500, 800, 1200].forEach((delay) => {
     const tid = window.setTimeout(() => {
+      const t0 = performance.now();
       syncCardHeights();
+      const t1 = performance.now();
       scrollAnchorTo(fid, delay > 0);
+      turnNote(`pass ${delay}: heights ${Math.round(t1 - t0)}, centre ${Math.round(performance.now() - t1)}`);
     }, delay);
     _orientAnchorTimers.push(tid);
   });
@@ -1492,7 +1531,10 @@ export function wireScrollHandlers(): void {
       // But always allow real orientation changes through.
       if (_isIOS && state().portraitMode && !orientChanged) return;
 
+      if (orientChanged) watchTheTurn('the window changed shape (150 ms ago)');
+      const tH = performance.now();
       syncCardHeights();
+      if (orientChanged) turnNote(`heights before the turn's work ${Math.round(performance.now() - tH)}`);
       handleOrientationFlip();  // does its own multi-delay anchoring when flipped
       // Recalc grid3x2 margins on resize — wrap in rAF so layout is settled
       if (state().currentViewMode === 'grid3x2') {
@@ -1504,13 +1546,17 @@ export function wireScrollHandlers(): void {
     }, 150);
   });
   window.addEventListener('orientationchange', () => {
+    watchTheTurn('the device says it turned');
     if (resizeTimer) clearTimeout(resizeTimer);
     _resetLockedIH();         // unlock so next sync picks up new orientation height
     // Don't call _updateCenterFid() here — window dimensions are mid-transition
     // and would pick the wrong frame. Use the value already tracked by the scroll listener.
     resizeTimer = window.setTimeout(() => {
       _lastOrient = window.innerWidth > window.innerHeight ? 'L' : 'P';
+      turnNote('the 200 ms wait is over');
+      const tH = performance.now();
       syncCardHeights();
+      turnNote(`heights before the turn's work ${Math.round(performance.now() - tH)}`);
       handleOrientationFlip();  // does its own multi-delay anchoring when flipped
     }, 200);
   });

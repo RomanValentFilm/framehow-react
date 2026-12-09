@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.379 · #931 (next)
+## v5.0.380 · #932 (next)
 What is in it so far (files only):
+- LOG ONLY: "THE TURN, three seconds of it" — after a turn three lines: when and how long the screen stood still (>100 ms), what the turn's own work and each of the seven settling passes took (heights / centre), how many redraws. view.ts (watchTheTurn, turnNote). Nothing is done differently.
+
+## v5.0.379 · #931 — on dev, run 899 (9 Dec 13:01)
 - LOG ONLY: "redraw parts" — after every redraw over 100 ms one more line says what each part took (before the cards, main cards, strip cards, needs/notes cards, cards put on the page, the view of its own, page put back) and how long until the screen shows it. render.ts. Nothing is done differently. (Roman, 113 shots: a new frame and a turn take a quarter second — measure before deciding.)
 
 ## v5.0.378 · #930 — on dev, run 898 (9 Dec 12:46)
