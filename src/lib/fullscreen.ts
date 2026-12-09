@@ -6,6 +6,7 @@ import { openLoadPicturesSheet } from './loadPictures';
 import type { StripType, Stroke } from '../store/state';
 import { drawToolbarHTML, starHTML, toggleStar, setVersionStars, getStripVersions, stripTabPrefix, stripScrollId, ensureStripVersions, getStripActiveTab, setStripActiveTab, versionRemoved, addNewStripVersion, relabelStripVersions, revealActiveVersionTab, followVersion, liveVersionFor } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing, snapshotFrame } from './drawing';
+import type { PenStep } from './drawing';
 import { resetToolbarState } from './view';
 import { stampChangedContent } from './changeStamps';
 import { trace } from './syncTrace';
@@ -25,9 +26,11 @@ const DEFAULT_DRAW_WIDTH = 12;        // middle thickness
 // colour now lives in the store, with everything else.
 let _lastWidth: number = DEFAULT_DRAW_WIDTH;
 // What undo took away in the open big view, to be brought back by redo (see wireEvents).
-let _redo: { at: number; stroke: Stroke }[] = [];
-let _redoFor: Stroke[] | null = null;
-let _redoLen = -1;
+// WHAT WAS DONE IN THE OPEN BIG VIEW, AND WHAT UNDO TOOK BACK (see wireEvents).
+let _done: PenStep[] = [];      // every line drawn or rubbed out here, newest last
+let _undone: PenStep[] = [];    // what undo took back — redo's list
+let _stepsFor: Stroke[] | null = null;   // the drawing these two lists are about…
+let _stepsLen = -1;                      // …and how many lines it held when they were last true
 // Which way the screen was held when the big view opened (see closeFullscreen: a turn while it is open).
 let _openedWide: boolean | null = null;
 // Set by ANY turn while it is open — also one that is turned back again (Roman, 7 Dec: "not always... when I do 2 turns").
@@ -76,7 +79,7 @@ export function openFullscreen(
   fromGrid = false,
 ): void {
   if (document.querySelector('.fs-overlay')) return;
-  _redo = []; _redoFor = null; _redoLen = -1;   // a view just opened has nothing to bring back
+  _done = []; _undone = []; _stepsFor = null; _stepsLen = -1;   // a view just opened has nothing to take back or bring back
   _openedWide = window.innerWidth > window.innerHeight;
   _turnedWhileOpen = false;
   useStore.setState({ fsOverlayActive: { fid, vi: startVi, origin } });
@@ -575,77 +578,102 @@ export function openFullscreen(
           dd.classList.toggle('selected', !on && (dd as HTMLElement).dataset.tw === tw));
       })
     );
-    // REDO (7 Dec, Roman: "we have undo, but no redo"). Undo takes the last
-    // line away; redo brings back what undo took, one line per press, in the
-    // order they left. The lines taken away are kept only while they can still
-    // be put back as they were: a new line, a rubbed-out one, a text, another
-    // version or a fetch that replaced the drawing makes the count or the list
-    // differ from what undo left — and then they are let go.
-    const redoGood = (strokes: Stroke[] | null | undefined): boolean =>
-      !!strokes && _redo.length > 0 && _redoFor === strokes && strokes.length === _redoLen;
+    // UNDO TAKES BACK THE LAST THING DONE; REDO DOES IT AGAIN (7 and 9 Dec, Roman).
+    //
+    // 7 Dec: "we have undo, but no redo". 9 Dec: "you do 4 strokes, you erase
+    // stroke 3, you undo — it undoes the 4th. In my mind it should bring back
+    // stroke 3." Undo meant "take the last line away". It now means what he
+    // expects: the last thing the pen did here is taken back — a line drawn goes,
+    // a line rubbed out comes back, to the place it had. Redo does it again.
+    //
+    // The pen tells what it did (drawing.ts, 'fhpen'); the two lists hold only
+    // while they are still true of the drawing on screen: a text written, another
+    // version, or a fetch that replaced the drawing makes the count or the list
+    // differ — then they are let go, and undo falls back to what it always did
+    // (the last line goes). Lines that were there before the view opened are
+    // undone that old way too: nobody saw them being drawn.
+    const drawing = (): Stroke[] | null => (isMain ? f.strokes : (ver ? ver.strokes : null)) ?? null;
+    const stepsHold = (strokes: Stroke[] | null): boolean => !!strokes && _stepsFor === strokes && strokes.length === _stepsLen;
+    const noteDrawing = (strokes: Stroke[]): void => { _stepsFor = strokes; _stepsLen = strokes.length; };
     const showRedo = (): void => {
-      const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
-      const ok = redoGood(strokes);
-      if (!ok && _redo.length) { _redo = []; _redoFor = null; }
+      const strokes = drawing();
+      const ok = stepsHold(strokes) && _undone.length > 0;
       overlay.querySelectorAll('.draw-redo-btn').forEach((b) => b.classList.toggle('disabled', !ok));
     };
+    const repaint = (): void => {
+      const cvs = overlay.querySelector('canvas') as HTMLCanvasElement | null;
+      if (cvs) {
+        if (isMain) restoreMainCanvas(cvs, f);
+        else if (ver) restoreCanvas(cvs, ver);
+      }
+      // A change to the drawing like any other: the app has to know there is
+      // something to send (#335). Strokes are changed in place, which the usual
+      // watcher cannot see.
+      if (f.serverFrameId) markFrameDirty(f.serverFrameId);
+      stampChangedContent();
+      bumpRenderTick();
+    };
     showRedo();
-    // A line drawn or rubbed out changes the count; looked at right after the pen lifts.
-    const afterPen = (): void => { setTimeout(showRedo, 0); };
+    // The pen did something: it joins the list, and what undo had taken back is let go.
     overlay.querySelectorAll('canvas').forEach((c) => {
-      c.addEventListener('mouseup', afterPen);
-      c.addEventListener('touchend', afterPen);
-    });
-    overlay.querySelectorAll('.draw-redo-btn').forEach((d) =>
-      d.addEventListener('click', () => {
-        const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
-        if (!redoGood(strokes)) { showRedo(); return; }
-        const back = _redo.pop()!;
-        strokes!.splice(Math.min(back.at, strokes!.length), 0, back.stroke);
-        _redoLen = strokes!.length;
-        if (!isMain && ver && ver.type === 'empty') ver.type = 'drawing';
-        const cvs = overlay.querySelector('canvas') as HTMLCanvasElement | null;
-        if (cvs) {
-          if (isMain) restoreMainCanvas(cvs, f);
-          else if (ver) restoreCanvas(cvs, ver);
-        }
-        if (f.serverFrameId) markFrameDirty(f.serverFrameId);
-        stampChangedContent();
-        bumpRenderTick();
+      if ((c as HTMLCanvasElement).dataset.fhPenHeard === '1') return;
+      (c as HTMLCanvasElement).dataset.fhPenHeard = '1';
+      c.addEventListener('fhpen', (e) => {
+        const step = (e as CustomEvent<PenStep>).detail;
+        const strokes = drawing();
+        if (!strokes || !step) return;
+        // Is the list still about this drawing as it stood before this step?
+        const before = strokes.length + (step.kind === 'draw' ? -1 : 1);
+        if (_stepsFor !== strokes || _stepsLen !== before) _done = [];
+        _done.push(step);
+        if (_done.length > 200) _done.shift();
+        _undone = [];
+        noteDrawing(strokes);
         showRedo();
-      })
-    );
-    // Undo button — remove last drawn stroke
+      });
+    });
     overlay.querySelectorAll('.draw-undo-btn').forEach((d) =>
       d.addEventListener('click', () => {
-        const strokes = isMain ? f.strokes : (ver ? ver.strokes : null);
-        if (!strokes || strokes.length === 0) return;
-        if (!redoGood(strokes)) { _redo = []; }
-        // Find last non-text stroke and remove it
-        for (let i = strokes.length - 1; i >= 0; i--) {
-          if (strokes[i].type !== 'text') {
-            _redo.push({ at: i, stroke: strokes[i] });
-            strokes.splice(i, 1);
-            break;
-          }
+        const strokes = drawing();
+        if (!strokes) return;
+        if (!stepsHold(strokes)) { _done = []; _undone = []; }
+        const step = _done.pop();
+        if (step && step.kind === 'erase') {
+          // The line rubbed out comes back, where it was.
+          strokes.splice(Math.min(step.at, strokes.length), 0, step.stroke);
+          _undone.push(step);
+        } else {
+          // A line drawn goes: the one the list names, or — nothing known of how
+          // this drawing came about — the last line, as undo always did.
+          let i = step ? strokes.lastIndexOf(step.stroke) : -1;
+          if (i < 0) { for (let k = strokes.length - 1; k >= 0; k--) if (strokes[k].type !== 'text') { i = k; break; } }
+          if (i < 0) { noteDrawing(strokes); showRedo(); return; }
+          _undone.push({ kind: 'draw', at: i, stroke: strokes[i] });
+          strokes.splice(i, 1);
         }
-        _redoFor = strokes;
-        _redoLen = strokes.length;
+        noteDrawing(strokes);
         showRedo();
-        // Draw what is left. The canvas is the same one and is already being
-        // listened to — asking again is what made every stroke be recorded
-        // twice, then three times, then four (#334).
-        const cvs = overlay.querySelector('canvas') as HTMLCanvasElement | null;
-        if (cvs) {
-          if (isMain) restoreMainCanvas(cvs, f);
-          else if (ver) restoreCanvas(cvs, ver);
+        // (The canvas is the same one and is already being listened to — asking
+        // again is what made every stroke be recorded twice, then three times (#334).)
+        repaint();
+      })
+    );
+    overlay.querySelectorAll('.draw-redo-btn').forEach((d) =>
+      d.addEventListener('click', () => {
+        const strokes = drawing();
+        if (!strokes || !stepsHold(strokes) || !_undone.length) { showRedo(); return; }
+        const step = _undone.pop()!;
+        if (step.kind === 'draw') {
+          strokes.splice(Math.min(step.at, strokes.length), 0, step.stroke);   // the line drawn is drawn again
+        } else {
+          const i = strokes.lastIndexOf(step.stroke);                            // the line rubbed out goes again
+          if (i >= 0) strokes.splice(i, 1);
         }
-        // Undoing is a change to the drawing like any other, and the app has to
-        // know there is something to send (#335). Strokes are changed in place,
-        // which the usual watcher cannot see.
-        if (f.serverFrameId) markFrameDirty(f.serverFrameId);
-        stampChangedContent();
-        bumpRenderTick();
+        _done.push(step);
+        if (!isMain && ver && ver.type === 'empty' && strokes.length) ver.type = 'drawing';
+        noteDrawing(strokes);
+        showRedo();
+        repaint();
       })
     );
     // Navigation arrows — switch to prev/next visible version

@@ -944,6 +944,10 @@ What is in it:
 - SERVER (not the app): ONE ACCOUNT CAN HAVE A BIGGER STORAGE LIMIT (Roman, 9 Dec). users.storage_limit_mb (migration 0039, NULL = none). Rule: its own limit or the general one, whichever is HIGHER — can only raise; every account without one is exactly as before. Set on analytics → Storage → Per account, column "Limit" (admin only; POST /analytics/storage/limit). The app shows it by itself ("… of 2000 MB"). Sign-in reads the column with a fallback, so a server without the migration still signs people in. Test 92. Also there since run 893: column "Account total".
 - ACCOUNT CREATED box, agreed with Roman 9 Dec: "We've sent a confirmation email to <address>. Click the link in the email to confirm your email address — it unlocks the full 500 MB of storage. Until then your account has 150 MB." (was "We sent a mail to … Open the link in it …").
 
-## v5.0.376 · #928 (next)
-What is in it so far (files only):
+## v5.0.376 · #928 — ON DEV (run 896, 9 Dec 12:00, "Dev is up"; 4 scribble tests passed incl. test 93; run 895 before it was red from my test reading the tablet too early). NOT live — needs a full run.
+What is in it:
 - REDO IN SCRIBBLE (Roman, 9 Dec): a second arrow next to undo in the SCRIBBLE bar (title "Redo"), grey when there is nothing to bring back. Undo keeps what it took (strokes off the cards, or strokes brought back from an erase); redo puts that back and hands it to undo again; a new stroke or erase empties the list. Up to 50 steps, like undo. It marks the shots as changed and sends as every scribble does. Test 93, two devices.
+
+## v5.0.377 · #929 (next)
+What is in it so far (files only):
+- UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.

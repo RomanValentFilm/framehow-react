@@ -438,6 +438,8 @@ export interface TestDoor {
   /** How many strokes the PROJECT holds for that version — read from the store,
    *  not from the screen, so a test cannot be fooled by a stale picture. */
   strokeCount(frameIndex: number, strip?: StripType, versionIndex?: number): number;
+  /** Each line's height on the picture, in tenths, in the order the project holds them. */
+  strokeHeights(frameIndex: number, strip?: StripType, versionIndex?: number): number[];
 
   /** WHAT THE CARD IS SHOWING (#356). The other half of the question, and the
    *  half every test so far was blind to: 'main', or 'ver 2' and so on. Roman's
@@ -1852,6 +1854,16 @@ export function installTestDoor(): void {
       closeFullscreen();
       const until = Date.now() + 3000;
       while (document.querySelector('.fs-overlay') && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+    },
+    // WHERE THE LINES STAND (9 Dec): each line's height on the picture, in tenths —
+    // so a test can say WHICH line came back, not only how many there are.
+    strokeHeights(frameIndex, strip = 'ver', versionIndex = 0) {
+      const f = useStore.getState().frames[frameIndex];
+      if (!f) throw new Error(`no frame at ${frameIndex}`);
+      const gridH = f.cropH || 540;
+      const strokes = (strip as string) === 'main' ? (f.strokes ?? []) : (getStripVersions(f.id, strip)[versionIndex]?.strokes ?? []);
+      return strokes.filter((st) => st.type !== 'text' && st.points?.length)
+        .map((st) => Math.round((st.points![0].y / gridH) * 10));
     },
     strokeCount(frameIndex, strip = 'ver', versionIndex = 0) {
       const f = useStore.getState().frames[frameIndex];

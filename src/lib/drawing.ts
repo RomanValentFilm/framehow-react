@@ -415,6 +415,21 @@ export function updateUndoButtons(fid: number): void {
  * A canvas now says whether it has already been wired, and a second attempt is
  * simply ignored.
  */
+/**
+ * THE PEN SAYS WHAT IT JUST DID (9 Dec, Roman: "you do 4 strokes, you erase
+ * stroke 3, you undo — and it undoes the 4th. In my mind it should bring back
+ * stroke 3"). Undo in the big view used to mean "take the last line away",
+ * whatever was done last. For undo to mean "take back the last thing I DID",
+ * each line drawn and each line rubbed out is told to whoever listens on the
+ * surface — the big view keeps the list (fullscreen.ts). A card has nobody
+ * listening, and nothing changes there.
+ */
+export type PenStep = { kind: 'draw' | 'erase'; at: number; stroke: Stroke };
+function penDid(cvs: HTMLCanvasElement, kind: PenStep['kind'], at: number, stroke: Stroke | undefined): void {
+  if (!stroke) return;
+  cvs.dispatchEvent(new CustomEvent<PenStep>('fhpen', { detail: { kind, at, stroke } }));
+}
+
 function alreadyListening(cvs: HTMLCanvasElement, which: string): boolean {
   const key = `fhWired${which}`;
   if ((cvs.dataset as Record<string, string | undefined>)[key] === '1') return true;
@@ -447,7 +462,8 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     const idx = _hitTestStroke(f.strokes, p, 20);
     if (idx < 0) return;
     snapshotFrame(fid, 'main');
-    f.strokes.splice(idx, 1);
+    const [rubbed] = f.strokes.splice(idx, 1);
+    penDid(cvs, 'erase', idx, rubbed);
     updateUndoButtons(fid);
     restoreMainCanvas(cvs, f);
   }
@@ -494,6 +510,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
       snapshotFrame(fid, 'main');
       f.strokes = f.strokes || [];
       f.strokes.push(cur);
+      penDid(cvs, 'draw', f.strokes.length - 1, cur);
       updateUndoButtons(fid);
       strokeDone = f;
     }
@@ -583,7 +600,8 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     const idx = _hitTestStroke(ver.strokes, p, 20);
     if (idx < 0) return;
     snapshotFrame(fid, strip);
-    ver.strokes.splice(idx, 1);
+    const [rubbed] = ver.strokes.splice(idx, 1);
+    penDid(cvs, 'erase', idx, rubbed);
     updateUndoButtons(fid);
     restoreCanvas(cvs, ver);
   }
@@ -630,6 +648,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
       snapshotFrame(fid, strip);
       ver.strokes = ver.strokes || [];
       ver.strokes.push(cur);
+      penDid(cvs, 'draw', ver.strokes.length - 1, cur);
       if (ver.type === 'empty') ver.type = 'drawing'; // clear "choose an action below" hint
       updateUndoButtons(fid);
       strokeDone = ver;

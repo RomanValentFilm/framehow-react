@@ -76,3 +76,78 @@ test('redo in the big view: brings back what undo took, is let go by a new line,
   await desktop.close();
   await ipad.close();
 });
+
+// UNDO TAKES BACK THE LAST THING DONE — ALSO AN ERASE (9 December, Roman).
+//
+// "You do 4 strokes, you erase stroke 3 with the eraser, you undo — and it
+// undoes the 4th stroke. In my mind it should bring back stroke 3."
+// Undo used to mean "the last line goes". Four lines here, each in its own
+// place, so the eraser can pick the third and nothing else.
+test('undo in the big view takes back the last thing done: an erased line comes back, redo rubs it out again', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const desktop = await Device.open(browser, 'desktop', token);
+  await desktop.newProject('Undo an erase', 2);
+  await desktop.settle();
+
+  await desktop.openBigView(0, 'floor', 0);
+  await desktop.page.waitForTimeout(500);
+
+  // A level line across the picture at a given height (0..1), drawn as a hand does.
+  const line = (y: number) => desktop.page.evaluate((yy) => {
+    const cvs = document.querySelector('.fs-overlay canvas') as HTMLCanvasElement | null;
+    if (!cvs) throw new Error('no drawing surface in the big view');
+    const r = cvs.getBoundingClientRect();
+    const at = (dx: number) => ({ clientX: r.left + r.width * dx, clientY: r.top + r.height * (yy as number), bubbles: true });
+    cvs.dispatchEvent(new MouseEvent('mousedown', at(0.2)));
+    cvs.dispatchEvent(new MouseEvent('mousemove', at(0.4)));
+    cvs.dispatchEvent(new MouseEvent('mousemove', at(0.6)));
+    cvs.dispatchEvent(new MouseEvent('mousemove', at(0.8)));
+    cvs.dispatchEvent(new MouseEvent('mouseup', at(0.8)));
+  }, y);
+  const touch = (y: number) => desktop.page.evaluate((yy) => {
+    const cvs = document.querySelector('.fs-overlay canvas') as HTMLCanvasElement;
+    const r = cvs.getBoundingClientRect();
+    const at = { clientX: r.left + r.width * 0.5, clientY: r.top + r.height * (yy as number), bubbles: true };
+    cvs.dispatchEvent(new MouseEvent('mousedown', at));
+    cvs.dispatchEvent(new MouseEvent('mouseup', at));
+  }, y);
+  const press = (cls: string) => desktop.page.evaluate((c) => {
+    const b = document.querySelector(`.fs-overlay .fs-color-row .${c}`) as HTMLElement | null;
+    if (!b) throw new Error(`no .${c} in the big DRAW view`);
+    b.click();
+  }, cls);
+  // Where the lines stand (their height on the picture, in tenths), read from the project itself.
+  const heights = () => desktop.page.evaluate(() => {
+    const t = (window as never as { __fh_test: { strokeHeights?: (i: number, s: string, v: number) => number[] } }).__fh_test;
+    if (!t.strokeHeights) throw new Error('the simulator has no strokeHeights door');
+    return t.strokeHeights(0, 'floor', 0);
+  });
+
+  say('four lines, at 0.2, 0.4, 0.6 and 0.8 of the height');
+  for (const y of [0.2, 0.4, 0.6, 0.8]) { await line(y); await desktop.page.waitForTimeout(80); }
+  expect(await heights(), 'the four lines').toEqual([2, 4, 6, 8]);
+
+  say('the eraser takes the THIRD');
+  await press('eraser-btn');
+  await touch(0.6);
+  await desktop.page.waitForTimeout(80);
+  expect(await heights(), 'the eraser did not take the third line').toEqual([2, 4, 8]);
+  await press('eraser-btn');                                   // (eraser off again)
+
+  say('UNDO: the third line comes back — the fourth is not touched');
+  await press('draw-undo-btn');
+  expect(await heights(), 'UNDO TOOK A LINE AWAY INSTEAD OF BRINGING THE ERASED ONE BACK').toEqual([2, 4, 6, 8]);
+
+  say('REDO: it is rubbed out again');
+  await press('draw-redo-btn');
+  expect(await heights(), 'redo did not rub the third line out again').toEqual([2, 4, 8]);
+
+  say('undo again brings it back; undo once more takes the fourth line drawn');
+  await press('draw-undo-btn');
+  expect(await heights()).toEqual([2, 4, 6, 8]);
+  await press('draw-undo-btn');
+  expect(await heights(), 'the step before the erase was drawing the fourth line').toEqual([2, 4, 6]);
+
+  await desktop.closeBigView();
+  await desktop.close();
+});
