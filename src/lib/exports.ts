@@ -2293,14 +2293,19 @@ export async function runPptxExport(): Promise<void> {
     addSlideHeader(slide);
     let cy = HEADER_BOTTOM;
     const addBreakBar = (title: string, paint: { fill: string; light: boolean }): void => {
-      slide.addShape('roundRect', {
+      // ONE OBJECT: THE BAR IS THE TEXT BOX (10 Dec, Roman, in Keynote: "the break
+      // name and the break container are not one object, so when you move it either
+      // the name or the break stays … similar as we have in frame cards"). It was a
+      // bar and, on top of it, a separate box for the name. PptxGenJS cannot group —
+      // but a text box can BE a filled shape: one thing to select and move, and the
+      // name stays a text that can be changed.
+      slide.addText(title, {
+        shape: 'roundRect', rectRadius: 0.03,
         x: MARGIN, y: cy, w: contentW, h: BREAK_H,
         fill: { color: paint.fill.slice(1) },
-        line: { color: paint.fill !== '#808080' ? '8A8A8A' : '666666', width: 0.5 }, rectRadius: 0.03,
-      });
-      slide.addText(title, {
-        x: MARGIN + 0.1, y: cy, w: contentW * 0.6, h: BREAK_H,
-        fontSize: 9, bold: true, color: paint.light ? '1C1C1C' : 'FFFFFF', fontFace: 'Arial', valign: 'middle', margin: 0,
+        line: { color: paint.fill !== '#808080' ? '8A8A8A' : '666666', width: 0.5 },
+        fontSize: 9, bold: true, color: paint.light ? '1C1C1C' : 'FFFFFF', fontFace: 'Arial',
+        align: 'left', valign: 'middle', margin: 4,
       });
       cy += BREAK_H + CARD_GAP;
     };
