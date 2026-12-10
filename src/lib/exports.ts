@@ -2,6 +2,7 @@
 // Replaces CDN globals with NPM imports.
 
 import { breakPaint } from './sortOrder';
+import { inOrder } from './breakOrder';
 import { trace } from './syncTrace';
 import jsPDF from 'jspdf';
 // @ts-ignore — pptxgenjs ships its own bundled types
@@ -1259,12 +1260,41 @@ export async function runExport(): Promise<void> {
     page = 1;
     drawHeader(page, 0);
 
-    const breakAt = new Map<number, string>();
-    const paintAt = new Map<number, { fill: string; light: boolean }>();   // the break's colour (11 Nov)
-    for (const b of sortBreaks) {
+    // EVERY BREAK, IN THE ORDER OF THE SCREEN (10 Dec, Roman: "this has to be the
+    // same... all breaks printed in the same order as in shooting order or story
+    // flow" — "also breaks standing before the first shot"). This was one name per
+    // place: of two breaks before the same shot only the last was printed, and a
+    // break after the last shot never. Now a list per place, in the breaks' own
+    // order (breakOrder.ts), and what stands after the last shot is printed at the end.
+    const breaksAt = new Map<number, { title: string; paint: { fill: string; light: boolean } }[]>();
+    for (const b of inOrder(sortBreaks)) {
       const t = (b.text || '').trim();
-      if (t) { breakAt.set(b.position, t); paintAt.set(b.position, breakPaint(b)); }
+      if (!t) continue;
+      const at = Math.max(0, Math.min(b.position, frames.length));
+      breaksAt.set(at, [...(breaksAt.get(at) ?? []), { title: t, paint: breakPaint(b) }]);   // the break's colour (11 Nov)
     }
+    const BREAK_H = 5.6;                    // .sort-break-card: 4px pad + 14px text + 4px pad
+    const drawBreakBar = (title: string, paint: { fill: string; light: boolean }): void => {
+      // .sort-break-card — full-width bar in the break's own colour (grey,
+      // #808080 on a #666 border, when it has none), the name white on a
+      // dark colour and dark on a light one — as on screen.
+      const rgb = [1, 3, 5].map((k) => parseInt(paint.fill.slice(k, k + 2), 16));
+      pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
+      pdf.setDrawColor(paint.fill === '#808080' ? 102 : Math.round(rgb[0] * 0.75), paint.fill === '#808080' ? 102 : Math.round(rgb[1] * 0.75), paint.fill === '#808080' ? 102 : Math.round(rgb[2] * 0.75));
+      pdf.setLineWidth(0.25);
+      pdf.roundedRect(MARGIN, cursorY, contentW, BREAK_H, 1.2, 1.2, 'FD');
+      // .sort-break-text — transparent, no border, white semibold.
+      // (The inset box in the CSS is .sort-break-active only, i.e. while a
+      // break is selected for reordering — not its resting state.)
+      pdf.setFont(PDF_FONT, 'bold');
+      pdf.setFontSize(9);
+      pdf.setTextColor(paint.light ? 28 : 255);
+      const tTxt = hardWrapLines(pdf, title, contentW * 0.6)[0] || title;
+      pdf.text(tTxt, MARGIN + 2.6, cursorY + BREAK_H / 2 + 1.2);
+      pdf.setFont(PDF_FONT, 'normal');
+      pdf.setTextColor(30);
+      cursorY += BREAK_H + CARD_GAP;
+    };
 
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
@@ -1296,37 +1326,16 @@ export async function runExport(): Promise<void> {
       const textH = noteH + BOX_GAP + Math.max(colH(leftBlocks), colH(rightBlocks));
       const cardH = Math.max(mainH + capH, verH * 2 + GAP, textH) + PAD_T * 2;
 
-      const title = breakAt.get(i);
-      const BREAK_H = 5.6;                    // .sort-break-card: 4px pad + 14px text + 4px pad
-      if (cursorY + (title ? BREAK_H + CARD_GAP : 0) + cardH + CARD_GAP > bottomY) {
+      const here = breaksAt.get(i) ?? [];
+      // (the breaks of a shot stay on the page of their shot)
+      if (cursorY + here.length * (BREAK_H + CARD_GAP) + cardH + CARD_GAP > bottomY) {
         pdf.addPage();
         page++;
         drawHeader(page, 0);
         cursorY = MARGIN + HEADER_H;
       }
 
-      if (title) {
-        // .sort-break-card — full-width bar in the break's own colour (grey,
-        // #808080 on a #666 border, when it has none), the name white on a
-        // dark colour and dark on a light one — as on screen.
-        const paint = paintAt.get(i) ?? { fill: '#808080', light: false };
-        const rgb = [1, 3, 5].map((k) => parseInt(paint.fill.slice(k, k + 2), 16));
-        pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
-        pdf.setDrawColor(paint.fill === '#808080' ? 102 : Math.round(rgb[0] * 0.75), paint.fill === '#808080' ? 102 : Math.round(rgb[1] * 0.75), paint.fill === '#808080' ? 102 : Math.round(rgb[2] * 0.75));
-        pdf.setLineWidth(0.25);
-        pdf.roundedRect(MARGIN, cursorY, contentW, BREAK_H, 1.2, 1.2, 'FD');
-        // .sort-break-text — transparent, no border, white semibold.
-        // (The inset box in the CSS is .sort-break-active only, i.e. while a
-        // break is selected for reordering — not its resting state.)
-        pdf.setFont(PDF_FONT, 'bold');
-        pdf.setFontSize(9);
-        pdf.setTextColor(paint.light ? 28 : 255);
-        const tTxt = hardWrapLines(pdf, title, contentW * 0.6)[0] || title;
-        pdf.text(tTxt, MARGIN + 2.6, cursorY + BREAK_H / 2 + 1.2);
-        pdf.setFont(PDF_FONT, 'normal');
-        pdf.setTextColor(30);
-        cursorY += BREAK_H + CARD_GAP;
-      }
+      for (const { title, paint } of here) drawBreakBar(title, paint);
 
       // .sort-card — #d9d9d9 fill, 1px #aaa border, 4px radius
       pdf.setFillColor(217, 217, 217);
@@ -1468,6 +1477,16 @@ export async function runExport(): Promise<void> {
       pdf.setFont(PDF_FONT, 'normal');
 
       cursorY += cardH + CARD_GAP;
+    }
+    // …and the breaks standing after the last shot.
+    for (const { title, paint } of breaksAt.get(frames.length) ?? []) {
+      if (cursorY + BREAK_H + CARD_GAP > bottomY) {
+        pdf.addPage();
+        page++;
+        drawHeader(page, 0);
+        cursorY = MARGIN + HEADER_H;
+      }
+      drawBreakBar(title, paint);
     }
     totalPages = page;
   } else if (layout === 'double') {
@@ -2250,11 +2269,18 @@ export async function runPptxExport(): Promise<void> {
     const CARD_GAP = 0.05;
     const BREAK_H = 0.26;
 
-    const breakAt = new Map<number, string>();
-    const paintAt = new Map<number, { fill: string; light: boolean }>();   // the break's colour (11 Nov)
-    for (const b of sortBreaks) {
+    // EVERY BREAK, IN THE ORDER OF THE SCREEN (10 Dec, Roman: "this has to be the
+    // same... all breaks printed in the same order as in shooting order or story
+    // flow" — "also breaks standing before the first shot"). This was one name per
+    // place: of two breaks before the same shot only the last was printed, and a
+    // break after the last shot never. Now a list per place, in the breaks' own
+    // order (breakOrder.ts), and what stands after the last shot is printed at the end.
+    const breaksAt = new Map<number, { title: string; paint: { fill: string; light: boolean } }[]>();
+    for (const b of inOrder(sortBreaks)) {
       const t = (b.text || '').trim();
-      if (t) { breakAt.set(b.position, t); paintAt.set(b.position, breakPaint(b)); }
+      if (!t) continue;
+      const at = Math.max(0, Math.min(b.position, frames.length));
+      breaksAt.set(at, [...(breaksAt.get(at) ?? []), { title: t, paint: breakPaint(b) }]);   // the break's colour (11 Nov)
     }
 
     const HEADER_BOTTOM = 0.68;   // meta rows end at ~0.6in
@@ -2262,36 +2288,46 @@ export async function runPptxExport(): Promise<void> {
     let slide = newSlide();
     addSlideHeader(slide);
     let cy = HEADER_BOTTOM;
+    const addBreakBar = (title: string, paint: { fill: string; light: boolean }): void => {
+      slide.addShape('roundRect', {
+        x: MARGIN, y: cy, w: contentW, h: BREAK_H,
+        fill: { color: paint.fill.slice(1) },
+        line: { color: paint.fill !== '#808080' ? '8A8A8A' : '666666', width: 0.5 }, rectRadius: 0.03,
+      });
+      slide.addText(title, {
+        x: MARGIN + 0.1, y: cy, w: contentW * 0.6, h: BREAK_H,
+        fontSize: 9, bold: true, color: paint.light ? '1C1C1C' : 'FFFFFF', fontFace: 'Arial', valign: 'middle', margin: 0,
+      });
+      cy += BREAK_H + CARD_GAP;
+    };
 
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const { canvas: cardCvs, hIn } = await renderSortCardCanvas(f, contentW);
-      const title = breakAt.get(i);
+      const here = breaksAt.get(i) ?? [];
 
-      if (cy + (title ? BREAK_H + CARD_GAP : 0) + hIn + CARD_GAP > bottomY) {
+      if (cy + here.length * (BREAK_H + CARD_GAP) + hIn + CARD_GAP > bottomY) {
         slide = newSlide();
         addSlideHeader(slide);
         cy = HEADER_BOTTOM;
       }
 
-      if (title) {
-        slide.addShape('roundRect', {
-          x: MARGIN, y: cy, w: contentW, h: BREAK_H,
-          fill: { color: (paintAt.get(i)?.fill ?? '#808080').slice(1) },
-          line: { color: paintAt.get(i) && paintAt.get(i)!.fill !== '#808080' ? '8A8A8A' : '666666', width: 0.5 }, rectRadius: 0.03,
-        });
-        slide.addText(title, {
-          x: MARGIN + 0.1, y: cy, w: contentW * 0.6, h: BREAK_H,
-          fontSize: 9, bold: true, color: paintAt.get(i)?.light ? '1C1C1C' : 'FFFFFF', fontFace: 'Arial', valign: 'middle', margin: 0,
-        });
-        cy += BREAK_H + CARD_GAP;
-      }
+      for (const { title, paint } of here) addBreakBar(title, paint);
 
       slide.addImage({
         data: 'image/png;base64,' + cardCvs.toDataURL('image/png').split(',')[1],
         x: MARGIN, y: cy, w: contentW, h: hIn,
       });
       cy += hIn + CARD_GAP;
+    }
+    // …and the breaks standing after the last shot.
+    for (const { title, paint } of breaksAt.get(frames.length) ?? []) {
+      if (cy + BREAK_H + CARD_GAP > bottomY) {
+        slide = newSlide();
+        addSlideHeader(slide);
+        cy = HEADER_BOTTOM;
+      }
+      addBreakBar(title, paint);
     }
   } else if (layout === 'double') {
     const pptxDblStrips = getSelectedStrips('pptxDoubleStripPicker');

@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.395 · #947 (next)
+## v5.0.396 · #948 (next)
 What is in it so far (files only):
+- THE EXPORT OF AN ORDER PRINTS EVERY BREAK, IN THE ORDER OF THE SCREEN (Roman, 10 Dec: "this has to be the same... all breaks printed in the same order as in shooting order or story flow", "also breaks standing before the first shot"). PDF and Keynote/PowerPoint (exports.ts, layout "sortby"): it kept ONE name per place, so of two breaks before the same shot only the last was printed, and a break after the last shot never. Now a list per place in the breaks' own order (breakOrder.inOrder), the breaks of a shot stay on the page of their shot, and what stands after the last shot is printed at the end. A break without a name is still not printed (as before).
+
+## v5.0.395 · #947 — on dev, run 921 (10 Dec 16:43), 7 tests green
 - BREAKS RIGHT ABOVE EACH OTHER CAN CHANGE PLACES (Roman, 10 Dec: "I could not move the breaks in between each other … this has to be done!!!" — his cure: "break a, b, c, d … in that position"; "in each group and shooting order"). A break was "before shot N" and nothing more. Now it also carries its place among the breaks of that position (`rank`, written into the break, so it reaches every device). The arrows: one step is past the break next to it, or past a shot (up: it arrives under the breaks there; down: on top of them). The drag: a break can be dropped between two breaks. Every view: a shooting order, the story flow, a group's story flow. New file breakOrder.ts (plain rules, 13 checks run by hand), sortOrder.ts (breaksForView, moveBreak, the drop), state.ts SortBreak.rank. Test 96.
 - NOT DONE, TOLD ROMAN: the PDF / Keynote export of an order prints ONE break per place (exports.ts breakAt is keyed by the position) — of two breaks before the same shot only one is printed. Older than today.
 
