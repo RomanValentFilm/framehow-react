@@ -952,8 +952,10 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.398 · #950 (next)
-What is in it so far (files only):
+## v5.0.399 · #951 (next)
+Nothing in it yet.
+
+## v5.0.398 · #950 — on dev, run 924 (10 Dec 17:05)
 - KEYNOTE / POWERPOINT: A BREAK IS ONE OBJECT (Roman, 10 Dec: the name and the bar moved apart). The bar is now the text box itself — a filled rounded shape holding the name; one thing to select and move, the name still editable. exports.ts addBreakBar. The name starts 4 pt from the bar's edge (was 0.1 in).
 
 ## v5.0.397 · #949 — on dev, run 923 (10 Dec 16:57)
