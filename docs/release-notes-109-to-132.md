@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.401 · #953 (next)
+## v5.0.402 · #954 (next)
 What is in it so far (files only):
+- NAMING A BREAK, THE LAST CASE (Roman's log from the app, v5.0.401: two taps without a keyboard, both with the cursor put into the still-locked field a second before, by iPadOS, from a tap this code had let go as a drag). A tap is a tap up to 30 px of sliding (was 10) and needs no remembered start; a locked field that is handed the cursor gives it straight back. sortOrder.ts.
+
+## v5.0.401 · #953 — LIVE, run 927 (10 Dec 17:43), 15 tests green; no full run before it (full run tonight)
 - THE CAMERA'S PICTURE TRAVELS INTO ITS CARD IN THE VERSIONS VIEW TOO (Roman in the app, 10 Dec: "where is the animation after pressing DONE on cam? … it's missing in VERSIONS view"). The move looked only for the cards of 3x2 and of the strips; in VERSIONS those are unseen and it gave up silently. Now the row's own cards (the version the photo landed in, else the shot's picture); and when a picture cannot travel the log says why. actions.ts.
 - THE SAME GAP, LOOKED FOR EVERYWHERE (10 Dec, after the star and the camera): every place that redraws ONE shot's card instead of the page was read for the VERSIONS row. Three more had it missing: pictures arriving in the background (accountFlow paintCards), the redraw after the library (picts.ts), and the picture-box tap that opens the full view from the camera (camera.ts openMaxOnTheLanded). All three now know the row.
 - LOG ONLY: a star says which shot, the place the version had and has, and the whole row with stars and setup tags (helpers.setVersionStars). Roman, 10 Dec in the app: "it did not move to position 1 with 3 stars" — the log had no word about stars.

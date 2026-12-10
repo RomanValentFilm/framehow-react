@@ -3261,18 +3261,34 @@ function wireEditViewEvents(el: HTMLElement, orderId: string): void {
       // move it afterwards; and no guessing which keyboard it is. A real keyboard
       // attached is looked after by the rule every field on the page has
       // (keyboardRoom: the page is pinned when iPadOS says there is no room at all).
+      // …AND A FIELD THAT IS STILL LOCKED NEVER KEEPS THE CURSOR (10 Dec, an hour
+      // later, his log from the app again). Two taps took no typing, and both show
+      // the same thing: the cursor went into the field a second BEFORE the tap this
+      // code handled — put there by iPadOS itself, from a tap this code had let go
+      // as "a drag" (the finger had slid more than 10 px; iPadOS still calls that a
+      // tap). The field was locked then, so no keyboard; and the next tap found the
+      // cursor already in, took it out and put it in again in one breath — which
+      // iPadOS answers with no keyboard either. Every other tap in that log worked.
+      //   · a tap is a tap up to 30 px of sliding, and without a remembered start;
+      //   · a locked field that is handed the cursor gives it straight back, so
+      //     that state cannot stand and the next tap starts clean.
       let down: { x: number; y: number } | null = null;
       inp.addEventListener('touchstart', (e) => {
         const t = e.touches[0];
         down = t ? { x: t.clientX, y: t.clientY } : null;
       }, { passive: true });
+      inp.addEventListener('focus', () => {
+        if (!inp.readOnly) return;
+        trace('break name: the cursor was put into the locked field (not by a tap this code took) — given back, the next tap starts clean');
+        inp.blur();
+      });
       inp.addEventListener('touchend', (e) => {
         const t = e.changedTouches[0];
         const was = down; down = null;
-        if (!was || !t || Math.hypot(t.clientX - was.x, t.clientY - was.y) > 10) return;   // a drag, not a tap
+        const slid = was && t ? Math.hypot(t.clientX - was.x, t.clientY - was.y) : 0;
+        if (slid > 30) return;                               // a drag, not a tap
         // A TAP INTO A FIELD THAT IS BEING TYPED IN IS THE PERSON PLACING THE CURSOR
-        // (#527) — left to iOS. Only when it really can be typed in: a field that has
-        // the cursor but is still locked gets its keyboard here like any other.
+        // (#527) — left to iOS. Only when it really can be typed in.
         if (document.activeElement === inp && !inp.readOnly) return;
         e.preventDefault();
         inp.removeAttribute('readonly');
@@ -3282,9 +3298,8 @@ function wireEditViewEvents(el: HTMLElement, orderId: string): void {
         const want = window.innerHeight * 0.25;
         useStore.setState({ scrollHideGuard: Date.now() + 1200 });
         if (top > want + 30) window.scrollBy(0, top - want);
-        if (document.activeElement === inp) inp.blur();      // (had the cursor, had no keyboard: asked for again)
         inp.focus({ preventScroll: true });
-        trace(`break name: tapped — the break stood at ${Math.round(top)}, now at ${Math.round(card.getBoundingClientRect().top)} of ${window.innerHeight}; the cursor goes in as the finger lifts`);
+        trace(`break name: tapped (slid ${Math.round(slid)} px) — the break stood at ${Math.round(top)}, now at ${Math.round(card.getBoundingClientRect().top)} of ${window.innerHeight}; the cursor goes in as the finger lifts`);
       }, { passive: false });
       inp.addEventListener('blur', () => { el.style.paddingBottom = ''; unlockBodyAfterBreakRename(); });
     } else {
