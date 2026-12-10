@@ -952,8 +952,13 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.390 · #942 (next)
-Nothing in it yet.
+## v5.0.391 · #943 (next)
+What is in it so far (files only):
+- THE PROJECT'S FIRST SHOOTING ORDER, TAPPED FROM INSIDE A GROUP, IS THE PROJECT'S (Roman's iPhone, 10 Dec: "4 orders in that group… all called shooting order 1"). The line SHOOTING ORDER in the project's part of SORT BY made its order from the GROUP's shots and stamped it with the group; the project still had none, the line stayed, every tap made another. sortOrder.openOrderView goes out to the whole project first (as + ADD ORDER always did). Test 19, sixth test. Nothing was lost; the extra orders can be deleted with their ×.
+- THE SORT BY MENU SCROLLS, NOT THE PAGE BEHIND IT (Roman's iPhone, 10 Dec): never taller than the room under its button, scrolls in itself, a drag it cannot follow moves nothing. sortOrder.toggleSortDropdown.
+- CAMERA, PICTURE BOX: the full view stands whole under the camera, which dissolves into it (build 12) — it no longer grows out of the card there (Roman, 10 Dec). maxView.ts (__fh_maxOpenAtOnce, set by camera.ts for that one opening). Closing shrinks into the card as before.
+
+## v5.0.390 · #942 — LIVE, run 913 (10 Dec 13:31). Full run 912: 213 passed, 0 failed. Carries everything from v5.0.368 to here.
 
 ## v5.0.389 · #941 — on dev, run 911 (10 Dec 10:30), 18 turn tests green
 - A PHONE TURNED IN THE ONE-STRIP VIEW STAYS ON ITS SHOT (Roman's iPhone, 10 Dec; his log: shot 23 in the middle, turned, "the turn keeps shot 24", then 22, 23, 31, 33). The card noted as the middle one was renewed while the device was turning — from the page laid out anew at the old scroll position — just before the turn rule read it. view.ts: the scroll note is left alone from the moment the window has another shape until the turn rule has dealt with it; one log line says so. Test 94, fourth test (six turns on a phone). Any device, any view: the same note serves them all.

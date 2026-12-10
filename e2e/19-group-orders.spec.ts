@@ -281,3 +281,49 @@ test('the group comes through to the other device', async ({ browser }) => {
   await desktop.close();
   await tablet.close();
 });
+
+// THE PROJECT'S FIRST ORDER, ASKED FOR FROM INSIDE A GROUP (10 December, Roman's
+// iPhone: "created a group, did a shooting order, then went to SORT BY and the
+// shooting order of the main project… in the meantime I have 4 orders in that
+// group"). The line "SHOOTING ORDER" in the project's part of the menu made its
+// order from the GROUP's shots and stamped it with the group — the project still
+// had none, the line stayed, and every tap made another.
+test('the project\'s first shooting order, tapped from inside a group, is the project\'s — and only one', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const desktop = await Device.open(browser, 'desktop', token);
+  await desktop.newProject('First of all', 6);
+  await desktop.settle();
+  const kitchen = await desktop.makeGroup('KITCHEN', [0, 1, 2]);
+  await desktop.enterGroup(kitchen);
+  await desktop.newSortOrder('KITCHEN DAY 1');
+  await desktop.settle();
+  await desktop.page.evaluate(() => document.getElementById('projectListModal')?.classList.add('hidden'));
+  type Whole = { orders: { name: string; group: string | null; shots: string[] }[] };
+  const orders = async () => (await desktop.page.evaluate(() => (window as never as { __fh_test: { whole(): unknown } }).__fh_test.whole()) as Whole).orders;
+  const ofKitchen = async () => (await orders()).filter((o) => o.group).length;
+  const ofProject = async () => (await orders()).filter((o) => !o.group);
+  expect(await ofKitchen(), 'the group has its one order').toBe(1);
+  expect((await ofProject()).length, 'the project has none yet').toBe(0);
+
+  say('still inside KITCHEN: SORT BY, and the project\'s own line SHOOTING ORDER');
+  // (the order view is open on KITCHEN DAY 1 — closed first, as a person would)
+  await desktop.page.keyboard.press('Escape');
+  await desktop.page.waitForTimeout(300);
+  await desktop.page.click('#sortByBtn');
+  await desktop.page.waitForSelector('#sortDropdown .sort-dd-item[data-sort-id="__shooting_new__"]');
+  await desktop.page.click('#sortDropdown .sort-dd-item[data-sort-id="__shooting_new__"]');
+  await desktop.page.waitForTimeout(800);
+  const mine = await ofProject();
+  say(`   the project now has ${mine.length} order(s): ${mine.map((o) => `${o.name} with ${o.shots.length} shots`).join(', ')}; KITCHEN has ${await ofKitchen()}`);
+  expect(await ofKitchen(), 'THE ORDER WAS FILED UNDER THE GROUP').toBe(1);
+  expect(mine.length, 'THE PROJECT DID NOT GET ITS ORDER').toBe(1);
+  expect(mine[0].shots.length, 'THE PROJECT\'S ORDER HOLDS ONLY THE GROUP\'S SHOTS').toBe(6);
+
+  say('SORT BY again: the line is gone, the order is there — nothing to tap a second one from');
+  await desktop.page.keyboard.press('Escape');
+  await desktop.page.waitForTimeout(300);
+  if (!(await desktop.page.locator('#sortDropdown .sort-dd-item[data-sort-id]').first().isVisible().catch(() => false))) await desktop.page.click('#sortByBtn');
+  await desktop.page.waitForSelector('#sortDropdown .sort-dd-item[data-sort-id]');
+  expect(await desktop.page.locator('#sortDropdown .sort-dd-item[data-sort-id="__shooting_new__"]').count(), 'THE LINE THAT MAKES A FIRST ORDER IS STILL THERE').toBe(0);
+  await desktop.close();
+});

@@ -1478,6 +1478,34 @@ export function toggleSortDropdown(): void {
     }
   }
 
+  // THE MENU SCROLLS, NOT THE PAGE BEHIND IT (10 Dec, Roman's iPhone, a menu with a
+  // group and five orders: "page behind open SORT BY scrolls instead of the menu").
+  // The menu had no end: longer than the screen, its lower lines could not be
+  // reached, and a finger on it moved the page. Now it is never taller than the
+  // room under its button and scrolls in itself; a drag on it that it cannot follow
+  // moves nothing.
+  {
+    const top = dropdown.getBoundingClientRect().top;
+    dropdown.style.maxHeight = `${Math.max(120, Math.round(window.innerHeight - top - 8))}px`;
+    dropdown.style.overflowY = 'auto';
+    dropdown.style.overscrollBehavior = 'contain';
+    (dropdown.style as unknown as { webkitOverflowScrolling: string }).webkitOverflowScrolling = 'touch';
+    dropdown.scrollTop = 0;
+    if (!dropdown.dataset.fhHoldsItsDrag) {
+      dropdown.dataset.fhHoldsItsDrag = '1';
+      let startY = 0;
+      dropdown.addEventListener('touchstart', (e) => { startY = e.touches[0]?.clientY ?? 0; }, { passive: true });
+      dropdown.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1) return;
+        const dy = startY - e.touches[0].clientY;               // > 0: the finger goes up, the list should too
+        if (Math.abs(dy) < 2) return;
+        const room = dropdown.scrollHeight - dropdown.clientHeight;
+        const can = room > 1 && ((dy > 0 && dropdown.scrollTop < room - 1) || (dy < 0 && dropdown.scrollTop > 0));
+        if (!can && e.cancelable) e.preventDefault();
+      }, { passive: false });
+    }
+  }
+
   // Close on outside click
   setTimeout(() => {
     const handler = (e: MouseEvent) => {
@@ -1759,6 +1787,18 @@ function renderDropdown(el: HTMLElement): void {
 export function openOrderView(orderId: string): void {
   void import('./tracking').then((m) => m.fhUsed('shooting_order_used'));
   if (orderId === '__shooting_new__') {
+    // THE PROJECT'S FIRST ORDER IS THE PROJECT'S (10 Dec, Roman's iPhone: "created
+    // a group, did a shooting order, then went to SORT BY and the shooting order of
+    // the main project… in the meantime I have 4 orders in that group"). This line
+    // stands in the PROJECT's part of the menu, for a project that has no order of
+    // its own yet. Tapped while a group was open, the order was made from the
+    // GROUP's shots and stamped with the group: one more "SHOOTING ORDER 1" in the
+    // group, the project still without one — so the line stayed and every tap made
+    // another. "+ ADD ORDER" has always gone to its own place first; so does this.
+    if (state().activeGroupId !== null) {
+      trace('SORT BY: the project\'s first shooting order was asked for from inside a group — going out to the whole project first');
+      enterGroup(null);
+    }
     // Auto-create first shooting order on first click
     const s = state();
     const id = genId('sort', s.nextSortOrderId);

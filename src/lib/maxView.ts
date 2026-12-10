@@ -492,7 +492,15 @@ export function openMaxView(items: Item[], index: number, onClose?: (it: Item, m
     others().forEach((el) => { el.style.opacity = ''; el.style.transition = ''; });
   };
   let grow: (() => void) | null = null;
-  if (card && card.isConnected) {
+  // NOT FROM THE CAMERA'S PICTURE BOX (10 Dec, Roman, build 12: "the animation came,
+  // opened up from where the photos land, instead of the dissolve"). There the full
+  // view is put up UNDER the camera's screen, which then fades away over it (the
+  // shell, 0.25 s) — the view has to stand there whole, not grow out of a card.
+  // The card is still known: closing shrinks into it as always.
+  const atOnce = (window as unknown as { __fh_maxOpenAtOnce?: boolean }).__fh_maxOpenAtOnce === true;
+  (window as unknown as { __fh_maxOpenAtOnce?: boolean }).__fh_maxOpenAtOnce = false;
+  if (atOnce) trace('max screen: opened whole, no growing — the camera dissolves into it');
+  if (card && card.isConnected && !atOnce) {
     root.style.background = 'transparent';
     stage.style.opacity = '0';
     others().forEach((el) => { el.style.opacity = '0'; });

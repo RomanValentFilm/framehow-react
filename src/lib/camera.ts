@@ -228,7 +228,13 @@ async function takeNativePhoto(fid: number): Promise<boolean> {
       `.frame-card[data-mfid="${fid}"] .canvas-wrap > .max-btn`,
     ]) {
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
-        if (el.offsetParent) { trace('camera: the picture box was tapped — MAX view on the last shot'); el.click(); return true; }
+        if (el.offsetParent) {
+          trace('camera: the picture box was tapped — MAX view on the last shot');
+          (window as unknown as { __fh_maxOpenAtOnce?: boolean }).__fh_maxOpenAtOnce = true;   // whole at once: the camera dissolves into it (maxView.ts)
+          el.click();
+          (window as unknown as { __fh_maxOpenAtOnce?: boolean }).__fh_maxOpenAtOnce = false;  // (only for this one opening)
+          return true;
+        }
       }
     }
     if (lastTry) trace('camera: the picture box was tapped — no MAX button on the landed card to open');
