@@ -20,7 +20,7 @@ import { APP_VERSION } from '../store/state';
  *  It is bumped BY HAND, which is why it sat at #309 through #310, #311, #312
  *  and #313 — telling the screen a version of events that was four changes out
  *  of date. Worth remembering the next time it is trusted in a log. */
-export const SYNC_BUILD_TAG = '#945';
+export const SYNC_BUILD_TAG = '#946';
 
 let box: HTMLElement | null = null;
 
@@ -75,10 +75,24 @@ let _addressRead = false;
  * device if we ever had to.
  */
 export function logAllowedHere(): boolean {
+  // THE LOG IS FOR EVERYBODY NOW, READ-ONLY (10 Dec, Roman: "shall we incorporate
+  // the log into the live app? … should we not have it for every account?"). Five
+  // times in one day a fault showed in the App Store app and there was nothing to
+  // read. And a user who writes "it did not work" can be told: tap the version
+  // four times, COPY LOG, send it. The lines were always recorded, on every
+  // device — only the showing was refused. They stay on the device; nothing is
+  // sent unless the person copies it. On the public address the strip holds the
+  // lines and COPY LOG and nothing else: the test buttons are ours (testToolsHere).
+  return typeof window !== 'undefined';
+}
+
+/** OUR OWN TOOLS — FILL 25, DROP TEST, PHOTO TEST — AND DEBUG MODE: dev and a
+ *  local build only, as the whole log used to be (#522). DROP TEST empties a
+ *  device; no user is ever to find it. */
+export function testToolsHere(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
-  if (host.startsWith('dev.') || ['localhost', '127.0.0.1', '0.0.0.0'].includes(host)) return true;
-  return urlSays() === true;
+  return host.startsWith('dev.') || ['localhost', '127.0.0.1', '0.0.0.0'].includes(host);
 }
 
 function enabled(): boolean {
@@ -88,7 +102,7 @@ function enabled(): boolean {
     const said = urlSays();
     if (said !== null) {
       write(SHOW_KEY, said);
-      write(DEBUG_KEY, said);
+      if (testToolsHere()) write(DEBUG_KEY, said);
       return said;
     }
   }
@@ -117,7 +131,8 @@ export function toggleSyncLog(): boolean {
   write(SHOW_KEY, on);
   // Showing it once puts the device in debug mode; hiding it again does NOT
   // take it out. Use ?fhsync=0 in the address to leave debug mode altogether.
-  if (on) write(DEBUG_KEY, true);
+  // (debug mode is ours: not on the public address)
+  if (on && testToolsHere()) write(DEBUG_KEY, true);
   if (!on && box) { box.remove(); box = null; }
   document.body.classList.toggle('fh-log-on', on);
   if (on) trace('log on');   // and everything recorded before it appears with it
@@ -149,6 +164,9 @@ function ensureBox(): HTMLElement | null {
 
   // FILL 25 — the measurement (see fill25.ts). Here, in the log panel, and
   // nowhere else: only someone who opened the log finds it.
+  // (on the public address none of the three test buttons is put on the strip:
+  // they are made, so the code below stays as it was, and left out of the page)
+  const ours = testToolsHere();
   const fill = document.createElement('button');
   fill.id = 'fill25Btn';
   fill.textContent = 'FILL 25';
@@ -166,7 +184,7 @@ function ensureBox(): HTMLElement | null {
       if (word === 'DONE' || word === 'FAILED' || word === 'NO PROJECT') setTimeout(() => (fill.textContent = 'FILL 25'), 1500);
     });
   };
-  box.appendChild(fill);
+  if (ours) box.appendChild(fill);
 
   // PHOTO TEST — what is in a photo, and what it costs to unpack (photoProbe.ts).
   {
@@ -181,7 +199,7 @@ function ensureBox(): HTMLElement | null {
       if (!run) return;
       run((word) => { probe.textContent = word; if (word === 'DONE' || word === 'FAILED' || word === 'NO PICTURE') setTimeout(() => (probe.textContent = 'PHOTO TEST'), 1500); });
     };
-    box.appendChild(probe);
+    if (ours) box.appendChild(probe);
   }
 
   // DROP TEST — the way out of a FILL 25 measurement (16 Nov). Roman had 308 test
@@ -209,7 +227,7 @@ function ensureBox(): HTMLElement | null {
     // and it appears the moment FILL 25 has answered, without closing the log)
     drop.style.display = hasTest() ? '' : 'none';
     fill.addEventListener('click', () => { const look = window.setInterval(() => { if (hasTest()) { drop.style.display = ''; window.clearInterval(look); } }, 300); window.setTimeout(() => window.clearInterval(look), 8000); });
-    box.appendChild(drop);
+    if (ours) box.appendChild(drop);
   }
 
   const copy = document.createElement('button');

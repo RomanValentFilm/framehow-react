@@ -5,7 +5,7 @@ import { APP_VERSION } from '../store/state';
 // which meant three taps and a strip covering the buttons to answer "which build
 // am I holding?".
 import { SYNC_BUILD_TAG } from '../lib/syncTrace';
-import { toggleSyncLog, logAllowedHere } from '../lib/syncTrace';
+import { toggleSyncLog, logAllowedHere, testToolsHere } from '../lib/syncTrace';
 
 export function Toolbar() {
   // Three taps on the version number turn the sync log on or off. The log used
@@ -17,15 +17,17 @@ export function Toolbar() {
     taps += 1;
     window.clearTimeout(tapTimer);
     tapTimer = window.setTimeout(() => { taps = 0; }, 1500);
-    if (taps >= 3) {
+    // FOUR TAPS (10 Dec, Roman: "shall we do 4 taps instead of 3?" — three can
+    // happen by accident, and the log is on every device now).
+    if (taps >= 4) {
       taps = 0;
-      if (!logAllowedHere()) return;          // not on the public address (#522)
+      if (!logAllowedHere()) return;
       const on = toggleSyncLog();
       // Debug mode also decides whether the offline cache may run on the dev
       // address, and that is only read when the app starts (#274).
       // Hiding the strip does not leave debug mode — the offline cache keeps
       // working, so the app can be used with the buttons unobstructed (#275).
-      if (on) alert('Log on — reload once if you want to test offline');
+      if (on && testToolsHere()) alert('Log on — reload once if you want to test offline');
     }
   };
 
@@ -38,7 +40,7 @@ export function Toolbar() {
         <span
           className="toolbar-version"
           onClick={tapVersion}
-          title={logAllowedHere() ? 'tap three times for the sync log' : undefined}
+          title={testToolsHere() ? 'tap four times for the log' : undefined}
           style={{fontSize:'9px',color:'#555',marginLeft:'6px',letterSpacing:'0.02em',cursor:'pointer',padding:'4px'}}
         >{APP_VERSION} · {SYNC_BUILD_TAG}</span>
       </div>

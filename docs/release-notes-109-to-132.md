@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.393 · #945 (next)
+## v5.0.394 · #946 (next)
 What is in it so far (files only):
+- THE LOG ON EVERY DEVICE, LIVE TOO, READ-ONLY (Roman, 10 Dec). FOUR taps on the version number (was three; on an iPhone held upright on the logo). On the public address the strip holds the lines and COPY LOG only — FILL 25, DROP TEST and PHOTO TEST are left off the page and debug mode is not set (syncTrace.testToolsHere: dev and local only). The lines were always recorded; they stay on the device unless the person copies them. syncTrace.ts, Toolbar.tsx, init.ts. To go with it: a paragraph in the Privacy Policy (section 8) and one line in Apple's review notes — texts to agree.
+
+## v5.0.393 · #945 — on dev, run 919 (10 Dec 15:51)
 - LOG ONLY: naming a break — "the first letter arrived", "the cursor left the field", and who draws the order while a break is being named (Roman, 10 Dec: writing into a break "didn't work, sometimes"). sortOrder.ts. Nothing is done differently.
 
 ## v5.0.392 · #944 — on dev, run 918 (10 Dec 15:40), test 95 2/2 green

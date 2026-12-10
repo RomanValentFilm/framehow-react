@@ -1280,7 +1280,7 @@ export function initFramehow(): void {
     const controlled = !!navigator.serviceWorker.controller;
     trace(`offline cache: ${isDev ? 'OFF' : 'on'}` +
           `${onDevAddress ? ' · dev address' : ''}` +
-          `${isDev && onDevAddress ? ' · three taps on the version, then reload, to turn it on' : ''}` +
+          `${isDev && onDevAddress ? ' · four taps on the version, then reload, to turn it on' : ''}` +
           ` · serving this launch: ${controlled ? 'yes' : 'no'}`);
     if (isDev) {
       // Unregister any existing SW so it never blocks fresh code
