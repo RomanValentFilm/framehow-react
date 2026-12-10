@@ -913,6 +913,25 @@ export function applyCapturedImage(dataURL: string, target: any): void {
     let targetEl: HTMLElement | null = null;
     if (s.currentViewMode === 'grid3x2') {
       targetEl = document.querySelector(`.grid3x2-card-wrap[data-g3fid="${fid}"] .canvas-wrap`) as HTMLElement | null;
+    } else if (s.currentViewMode === 'overview' || s.currentViewMode === 'grid4') {
+      // THE VERSIONS VIEW HAS ITS OWN CARDS (10 Dec, Roman in the app: "where is the
+      // animation after pressing DONE on cam? … it's missing in VERSIONS view").
+      // This looked for the shot's cards of the strip views — which are in the page
+      // there, unseen, and measure nothing — so the move was given up without a
+      // word and the photo simply stood in its card. In the row of the shot: the
+      // version the photo landed in, when that card is in sight; else the shot's
+      // own picture at the left of the row.
+      const row = document.querySelector(`#overviewScroll .overview-row[data-ofid="${fid}"]`) as HTMLElement | null;
+      if (row) {
+        if (capturedToVersion) {
+          const vi = getStripActiveTab(fid, strip);
+          const v = row.querySelector(`.frame-card[data-ovfid="${fid}"][data-ovi="${vi}"] .canvas-wrap`) as HTMLElement | null;
+          const r = v && v.offsetParent ? v.getBoundingClientRect() : null;
+          if (v && r && r.width > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight) targetEl = v;
+        }
+        if (!targetEl) targetEl = row.querySelector('.canvas-wrap') as HTMLElement | null;
+      }
+      if (!targetEl) trace(`camera: no card of shot ${s.frames.findIndex((fr) => fr.id === fid) + 1} found in the VERSIONS view to travel to`);
     } else if (fromMain && !capturedToVersion) {
       // Photo went directly to main (empty main frame)
       targetEl = document.querySelector(`#mainScroll .frame-card[data-mfid="${fid}"] .canvas-wrap`) as HTMLElement | null;
@@ -930,9 +949,10 @@ export function applyCapturedImage(dataURL: string, target: any): void {
         targetEl = document.querySelector(`#mainScroll .frame-card[data-mfid="${fid}"] .canvas-wrap`) as HTMLElement | null;
       }
     }
-    if (!targetEl) return;
+    // (said, not silent — the move was given up here without a word in VERSIONS)
+    if (!targetEl) { trace('camera: the picture does not travel — no card found for it in this view'); return; }
     let tr = targetEl.getBoundingClientRect();
-    if (tr.width === 0 || tr.height === 0) return;
+    if (tr.width === 0 || tr.height === 0) { trace(`camera: the picture does not travel — its card measures nothing in the ${s.currentViewMode} view`); return; }
     const vw = window.innerWidth, vh = window.innerHeight;
 
     const thumb = document.createElement('img');

@@ -4,6 +4,7 @@
 import { COLORS, state, useStore, DEFAULT_STRIP_DEFS, bumpRenderTick } from '../store/state';
 import type { Version, Frame, Stroke, TableData, StripType, FrameSnapshot } from '../store/state';
 import { getCurrentProject, flushSyncNow, markFrameDirty, markSomethingToSend } from './currentProject';
+import { trace } from './syncTrace';
 
 /** Scroll a frame card into the center of the visible area after re-render.
  *  Uses requestAnimationFrame to wait for layout to settle.
@@ -382,6 +383,11 @@ export function setVersionStars(fid: number, vi: number, strip: StripType, level
   ver.starred = next > 0;   // keep the legacy flag in step for exports and sync
   reorderByStars(fid, strip);
   const newIdx = vers.indexOf(ver);
+  // SAID (10 Dec, Roman in the app: "it did not move to position 1 with 3 stars" —
+  // and the log had no word about a star at all). Which shot, which place it had
+  // and has, and the whole row as the rule leaves it: a version tagged to a setup
+  // stays in front of any star (#500).
+  trace(`star: shot ${state().frames.findIndex((f) => f.id === fid) + 1} · ${strip} · the version at place ${vi + 1} now has ${next} star(s) and stands at place ${newIdx + 1} of ${vers.length} — the row: ${vers.map((v) => `${versionStars(v)}★${v.setupTagged ? ' (setup, stays in front)' : ''}${v.hidden ? ' (hidden)' : ''}`).join(' | ')}`);
   followVersion(fid, strip, newIdx);
   relabelStripVersions(fid, strip);
   void flushSyncNow(); // VER-12: rate version -> click star

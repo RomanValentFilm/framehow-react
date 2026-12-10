@@ -225,6 +225,7 @@ async function takeNativePhoto(fid: number): Promise<boolean> {
     for (const sel of [
       `.frame-card[data-vfid="${fid}"] .canvas-wrap > .max-btn`,
       `.grid3x2-card-wrap[data-g3fid="${fid}"] .canvas-wrap > .max-btn`,
+      `#overviewScroll .overview-row[data-ofid="${fid}"] .canvas-wrap > .max-btn`,   // (the VERSIONS view — 10 Dec)
       `.frame-card[data-mfid="${fid}"] .canvas-wrap > .max-btn`,
     ]) {
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {

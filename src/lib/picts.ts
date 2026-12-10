@@ -676,6 +676,12 @@ async function deletePicturesForGood(chosen: Pic[], token: string, online: boole
     if (!all) for (const fid of shots) {
       let found = false;
       document.querySelectorAll<HTMLElement>(`#overviewScroll .grid3x2-card-wrap[data-g3fid="${fid}"]`).forEach((el) => { found = true; w.__fh_renderGrid3x2Card?.(el, fid); });
+      // (the VERSIONS row too — 10 Dec: the shot's strip cards are in the page there, unseen; drawing them counted as done and the row stayed as it was)
+      document.querySelectorAll<HTMLElement>(`#overviewScroll .overview-row[data-ofid="${fid}"]`).forEach((el) => {
+        found = true;
+        const draw = (window as unknown as Record<string, ((el: HTMLElement, fid: number) => void) | undefined>)[el.classList.contains('g4-row') ? '__fh_renderGrid4Row' : '__fh_renderOverviewRow'];
+        draw?.(el, fid);
+      });
       document.querySelectorAll<HTMLElement>(`.frame-card[data-mfid="${fid}"]`).forEach((el) => { found = true; w.__fh_renderMainFrame?.(el, fid); });
       document.querySelectorAll<HTMLElement>(`.frame-card[data-vfid="${fid}"]`).forEach((el) => { if (el.dataset.strip) { found = true; w.__fh_renderVersionFrame?.(el, fid, el.dataset.strip); } });
       if (!found) { all = true; break; }
