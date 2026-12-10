@@ -2186,6 +2186,16 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 }
 
 function renderSortEditView(el: HTMLElement, orderId: string): void {
+  // WHO DRAWS THE ORDER WHILE A BREAK IS BEING NAMED (10 Dec, Roman's iPad: "the
+  // writing into the break didn't work, sometimes"; his log: the cursor went into
+  // the name at 15:44:04, nothing was named, the order was drawn at 15:44:17 and
+  // he tapped in again). A fetch is already kept from drawing then (#496); some
+  // other caller is not. LOG ONLY — to see which, before anything is changed.
+  if (breakBeingNamed()) {
+    const who = new Error().stack?.split('\n').slice(2, 5).map((l) => l.trim().replace(/^at /, '').slice(0, 44)).join(' ← ') ?? '?';
+    const a = document.activeElement as HTMLInputElement | null;
+    trace(`  the order is drawn while a break is being named ("${a?.value ?? ''}"${a?.readOnly ? ', the field still read-only' : ''}) — asked by ${who}`);
+  }
   unlockBodyAfterBreakRename();
   const s = state();
 
@@ -3270,6 +3280,11 @@ function wireEditViewEvents(el: HTMLElement, orderId: string): void {
     }
   });
   notYetWired('.sort-break-text').forEach((input) => {
+    // (log only, 10 Dec: does the typing arrive, and when does the cursor leave)
+    let said = false;
+    (input as HTMLInputElement).addEventListener('focus', () => { said = false; });
+    (input as HTMLInputElement).addEventListener('input', () => { if (!said) { said = true; trace('break name: the first letter arrived'); } });
+    (input as HTMLInputElement).addEventListener('blur', () => trace(`break name: the cursor left the field ("${(input as HTMLInputElement).value}"${said ? '' : ' — nothing was typed'})`));
     (input as HTMLInputElement).addEventListener('change', () => {
       const brkId = (input as HTMLElement).dataset.breakRename!;
       renameBreak(orderId, brkId, (input as HTMLInputElement).value);
