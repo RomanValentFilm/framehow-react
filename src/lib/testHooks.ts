@@ -481,6 +481,7 @@ export interface TestDoor {
   /** Close it, as pressing done does. Fetching held while it was open catches
    *  up now (#380). */
   closeOrder(): void;
+  openStoryFlow(): void;
   /** The device's own numbers of the shots, in order (10 Dec: a kept shot keeps its number). */
   frameNumbers(): number[];
 
@@ -1938,6 +1939,8 @@ export function installTestDoor(): void {
       if (!o) throw new Error(`no shooting order at ${orderIndex}`);
       openSortEditView(o.id);
     },
+    /** The project's story flow, opened the way the SORT BY menu opens it (10 Dec). */
+    openStoryFlow() { openOrderView('__storyflow__'); },
 
     orderBeingEdited() { return useStore.getState().sortEditingId ?? null; },
 

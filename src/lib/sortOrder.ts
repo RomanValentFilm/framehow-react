@@ -545,9 +545,11 @@ function inTheOpenFlow(b: SortBreak): boolean {
 /** The breaks THIS view owns — a shooting order's own, or the story flow's for
  *  this group alone. A break with no group on it belongs to the project (#493). */
 function breaksForView(orderId: string, order: { breaks: SortBreak[] } | null): SortBreak[] {
-  if (order) return order.breaks;
+  // (in the order they stand on the page: breaks before the same shot by their
+  // own place among each other — breakOrder.ts, 10 Dec)
+  if (order) return inOrder(order.breaks);
   const want = storyFlowGroup(orderId);
-  return (state().storyFlowBreaks || []).filter((b) => (b.groupId ?? null) === want);
+  return inOrder((state().storyFlowBreaks || []).filter((b) => (b.groupId ?? null) === want));
 }
 
 function isStoryFlow(orderId: string): boolean {
@@ -1242,6 +1244,7 @@ function rerenderBracket(editViewEl: HTMLElement, bracketState: BracketState, or
 }
 
 import { flushSyncNow, pullNow } from './currentProject';
+import { inOrder, stepBreak, placesFromThePage } from './breakOrder';
 import { getStripVersions, escH } from './helpers';
 import { getVisibleFrames, enterGroup, reorderFrameInGroup } from './groups';
 import { rasterizeMain, rasterizeVersion, versionHasContent } from './rasterize';
@@ -3478,29 +3481,26 @@ function deleteBreak(orderId: string, breakId: string): void {
 }
 
 function moveBreak(orderId: string, breakId: string, dir: 'up' | 'down'): void {
+  // ONE STEP: PAST THE BREAK NEXT TO IT, OR PAST A SHOT (10 Dec, Roman: "I could
+  // not move the breaks in between each other"). It used to be "one shot earlier /
+  // later" and nothing else, so two breaks before the same shot could never change
+  // places. The rules are in breakOrder.ts; this view's breaks only — a shooting
+  // order's own, or the story flow's of the group that is open.
   const s = state();
-  if (isStoryFlow(orderId)) {
-    const maxPos = getVisibleFrames().length;
-    const breaks = (s.storyFlowBreaks || []).map((b) => {
-      if (b.id !== breakId) return b;
-      const newPos = dir === 'up' ? b.position - 1 : b.position + 1;
-      return { ...b, position: Math.max(0, Math.min(maxPos, newPos)) };
-    });
-    useStore.setState({ storyFlowBreaks: breaks });
+  const order = isStoryFlow(orderId) ? null : (s.sortOrders.find((o) => o.id === orderId) ?? null);
+  if (!isStoryFlow(orderId) && !order) return;
+  const mine = breaksForView(orderId, order);
+  const last = order ? order.frameOrder.length : getVisibleFrames().length;
+  const moved = stepBreak(mine, breakId, dir, last);
+  if (moved.size === 0) return;
+  const placed = (b: SortBreak): SortBreak => { const to = moved.get(b.id); return to ? { ...b, position: to.position, rank: to.rank } : b; };
+  const ids = new Set(mine.map((b) => b.id));
+  if (order) {
+    useStore.setState({ sortOrders: s.sortOrders.map((o) => (o.id === orderId ? { ...o, breaks: o.breaks.map(placed) } : o)) });
   } else {
-    const orders = s.sortOrders.map((o) => {
-      if (o.id !== orderId) return o;
-      return {
-        ...o,
-        breaks: o.breaks.map((b) => {
-          if (b.id !== breakId) return b;
-          const newPos = dir === 'up' ? b.position - 1 : b.position + 1;
-          return { ...b, position: Math.max(0, Math.min(o.frameOrder.length, newPos)) };
-        }),
-      };
-    });
-    useStore.setState({ sortOrders: orders });
+    useStore.setState({ storyFlowBreaks: (s.storyFlowBreaks || []).map((b) => (ids.has(b.id) ? placed(b) : b)) });
   }
+  trace(`break ${breakId.slice(0, 12)} moved ${dir}: ${inOrder(mine.map(placed)).map((b) => `${b.id.slice(4, 10)}@${b.position}`).join(' ')}`);
   bumpRenderTick();
   void flushSyncNow();
 }
@@ -3655,16 +3655,18 @@ function setupDragAndDrop(el: HTMLElement, orderId: string): void {
 
           // Derive new frame order + new break positions from visual order
           const newFrameOrder: number[] = [];
-          const newBreakPositions = new Map<string, number>();
-          let fCount = 0;
           for (const item of reordered) {
-            if (item.classList.contains('sort-card')) {
-              newFrameOrder.push(parseInt(item.dataset.sortFid!, 10));
-              fCount++;
-            } else if (item.classList.contains('sort-break-card')) {
-              newBreakPositions.set(item.dataset.breakId!, fCount);
-            }
+            if (item.classList.contains('sort-card')) newFrameOrder.push(parseInt(item.dataset.sortFid!, 10));
           }
+          // (each break: before which shot, AND which place among the breaks there —
+          // a break can be dropped between two breaks now, 10 Dec)
+          const newBreakPlaces = placesFromThePage(reordered
+            .filter((item) => item.classList.contains('sort-card') || item.classList.contains('sort-break-card'))
+            .map((item) => (item.classList.contains('sort-card') ? { shot: true as const } : { breakId: item.dataset.breakId! })));
+          const dropped = <T extends SortBreak>(b: T): T => {
+            const to = newBreakPlaces.get(b.id);
+            return to ? { ...b, position: to.position, rank: to.rank } : b;
+          };
 
           const s = state();
           if (isStoryFlow(orderId) && s.activeGroupId !== null) {
@@ -3678,10 +3680,7 @@ function setupDragAndDrop(el: HTMLElement, orderId: string): void {
               const slots: number[] = [];
               for (let i = 0; i < ids.length; i++) if (visibleSet.has(ids[i])) slots.push(i);
               for (let i = 0; i < newFrameOrder.length && i < slots.length; i++) ids[slots[i]] = newFrameOrder[i];
-              const newBreaks = (s.storyFlowBreaks || []).map((b) => {
-                const pos = newBreakPositions.get(b.id);
-                return pos !== undefined ? { ...b, position: pos } : b;
-              });
+              const newBreaks = (s.storyFlowBreaks || []).map(dropped);
               useStore.setState({
                 groups: s.groups.map((g) => (g.id === group.id ? { ...g, frameIds: ids } : g)),
                 storyFlowBreaks: newBreaks,
@@ -3701,18 +3700,12 @@ function setupDragAndDrop(el: HTMLElement, orderId: string): void {
               frames[visibleSlots[i]] = frameById.get(newFrameOrder[i])!;
             }
             // Update break positions
-            const newBreaks = (s.storyFlowBreaks || []).map((b) => {
-              const pos = newBreakPositions.get(b.id);
-              return pos !== undefined ? { ...b, position: pos } : b;
-            });
+            const newBreaks = (s.storyFlowBreaks || []).map(dropped);
             useStore.setState({ frames, storyFlowBreaks: newBreaks });
           } else {
             const orders = s.sortOrders.map((o) => {
               if (o.id !== orderId) return o;
-              const newBreaks = o.breaks.map((b) => {
-                const pos = newBreakPositions.get(b.id);
-                return pos !== undefined ? { ...b, position: pos } : b;
-              });
+              const newBreaks = o.breaks.map(dropped);
               // A DRAG REARRANGES WHAT IS ON SCREEN AND NOTHING ELSE (#445).
               //
               // This used to replace the whole list with the cards it could see,

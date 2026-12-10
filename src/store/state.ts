@@ -69,7 +69,7 @@ export interface Setup {
 
 /** 12-colour palette for setups. */
 /** App version — bump before every deploy. */
-export const APP_VERSION = 'v5.0.394';
+export const APP_VERSION = 'v5.0.395';
 
 /** Free-text fields printed in the header of every exported page. */
 export interface ExportMeta {
@@ -507,6 +507,9 @@ export interface SortBreak {
   id: string;
   text: string;       // e.g. "LUNCH BREAK — 60 min"
   position: number;   // index in the order array where this break sits
+  /** Its place among the breaks standing before the same shot — 0 is the top one
+   *  (10 Dec, see breakOrder.ts). Missing on a break made before that day. */
+  rank?: number;
   /**
    * WHICH STORY FLOW THIS BREAK BELONGS TO (#493).
    *
