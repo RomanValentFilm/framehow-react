@@ -196,11 +196,30 @@ export function registerPullFn(fn: (force?: boolean) => Promise<void>): void {
 /** Ask for whatever is waiting, now. Used when a shooting order closes (#380):
  *  the fetching was held while it was open, and this is it catching up. */
 export function pullNow(): void {
+  // NOT ON TOP OF A SAVE THAT IS STILL GOING UP (10 Dec, Roman's iPad). The order
+  // is closed with "send, and only then catch up" — but when a save is already
+  // in the air the sending returns at once ("push skipped: a push is already
+  // running") and this fetch, being forced, went past every guard: the server's
+  // answer landed on 135 shots it had not been given yet. Now it waits for the
+  // save to come back, sends what changed meanwhile, and only then fetches.
+  if (cloudSyncInFlight) {
+    if (_catchUpWaits !== null) return;                    // already waiting — one is enough
+    trace('  the catch-up waits: a save is still going up');
+    const since = Date.now();
+    _catchUpWaits = window.setInterval(() => {
+      if (cloudSyncInFlight && Date.now() - since < 15 * 60_000) return;
+      if (_catchUpWaits !== null) { window.clearInterval(_catchUpWaits); _catchUpWaits = null; }
+      if (cloudSyncInFlight) { trace('  the catch-up is dropped: the save is still going up after 15 minutes — the next ordinary fetch brings it'); return; }
+      void flushSyncNow().finally(() => pullNow());
+    }, 500);
+    return;
+  }
   // FORCED, on purpose. An ordinary ask is turned away by the "not too often"
   // guard, and then nothing arrives at all — holding the fetching is only
   // holding, it has to catch up the moment the order is closed (#380).
   void _pullFn?.(true);
 }
+let _catchUpWaits: number | null = null;
 
 /** Called by accountFlow to tell push-sync to pause during a pull. */
 export function setPullInFlight(v: boolean): void {

@@ -5480,10 +5480,37 @@ async function applyCloudTreeToStore(
       const wasAt = prev.frames.indexOf(f);
       const follows = prev.frames[wasAt - 1]?.serverFrameId;
       const at = follows ? newFrames.findIndex((n) => n.serverFrameId === follows) : -1;
-      const localId = nextId++;
+      // A KEPT FRAME KEEPS ITS NUMBER TOO, AND EVERYTHING FILED UNDER IT (10 Dec,
+      // Roman's iPad: a new project of 135 shots, its first save still going up —
+      // the pictures take minutes — a group and a shooting order made meanwhile;
+      // closing the order forced a fetch, the server knew no shot yet, and "then
+      // everything went crazy"). His log: every kept shot came out with a NEW
+      // number (126bb5→136 … adb7d4→270), and the group and the order, put back as
+      // unsent work, still spoke the old ones: "shots with no name yet, left out
+      // of the orders/groups: 2, 4, 5, 7" — the group showed 0 of 135, the order
+      // had lost its shots. The rule of #406 ("a frame keeps the number it already
+      // has") was applied to the shots that ARRIVE and not to the ones KEPT. And
+      // what hangs on the number — the versions of the three strips, which one is
+      // showing, the needs, the notes — is built from the server's answer only, so
+      // for a shot the server has not got it was dropped. Both are kept now.
+      const localId = f.id;
       const kept = { ...f, id: localId };
       if (at >= 0) newFrames.splice(at + 1, 0, kept); else newFrames.unshift(kept);
       if (f.serverFrameId) serverToLocalFrame.set(f.serverFrameId, localId);
+      {
+        const pv = prev.stripVersions, pt = prev.stripActiveTab, pc = prev.stripCrossCompare;
+        if (verVersions[localId] === undefined && pv?.ver?.[localId] !== undefined) verVersions[localId] = pv.ver[localId];
+        if (floorVersions[localId] === undefined && pv?.floor?.[localId] !== undefined) floorVersions[localId] = pv.floor[localId];
+        if (refsVersions[localId] === undefined && pv?.refs?.[localId] !== undefined) refsVersions[localId] = pv.refs[localId];
+        if (verActiveTab[localId] === undefined && pt?.ver?.[localId] !== undefined) verActiveTab[localId] = pt.ver[localId];
+        if (floorActiveTab[localId] === undefined && pt?.floor?.[localId] !== undefined) floorActiveTab[localId] = pt.floor[localId];
+        if (refsActiveTab[localId] === undefined && pt?.refs?.[localId] !== undefined) refsActiveTab[localId] = pt.refs[localId];
+        if (wantedCC.ver[localId] === undefined && pc?.ver?.[localId] !== undefined) wantedCC.ver[localId] = pc.ver[localId];
+        if (wantedCC.floor[localId] === undefined && pc?.floor?.[localId] !== undefined) wantedCC.floor[localId] = pc.floor[localId];
+        if (wantedCC.refs[localId] === undefined && pc?.refs?.[localId] !== undefined) wantedCC.refs[localId] = pc.refs[localId];
+        if (localFrameNeeds[localId] === undefined && prev.frameNeeds?.[localId] !== undefined) localFrameNeeds[localId] = prev.frameNeeds[localId];
+        if (localFrameNotes[localId] === undefined && prev.frameNotes?.[localId] !== undefined) localFrameNotes[localId] = prev.frameNotes[localId];
+      }
       trace(`  kept a frame the server has not seen yet: ${f.label || localId}`
         + ` (${f.serverFrameId!.slice(0, 6)})`);
     }

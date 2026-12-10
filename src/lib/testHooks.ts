@@ -481,6 +481,8 @@ export interface TestDoor {
   /** Close it, as pressing done does. Fetching held while it was open catches
    *  up now (#380). */
   closeOrder(): void;
+  /** The device's own numbers of the shots, in order (10 Dec: a kept shot keeps its number). */
+  frameNumbers(): number[];
 
   /** LOOK at a strip, as showing it on screen does (#358). Nothing is created
    *  by a person here — this is only the app preparing the strip to be drawn. */
@@ -1136,6 +1138,7 @@ export function installTestDoor(): void {
       stampChangedSettings(getCurrentProject().projectId);
       return made.id;
     },
+    frameNumbers() { return useStore.getState().frames.map((f) => f.id); },
 
     // PICKS AN ORDER OUT OF THE SORT BY MENU — the same call the menu makes,
     // so whatever choosing an order does to the view happens here too (#382).

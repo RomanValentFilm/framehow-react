@@ -952,8 +952,14 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.391 · #943 (next)
+## v5.0.392 · #944 (next)
 What is in it so far (files only):
+- NEVER LOSE WORK — A FETCH THAT LANDS ON SHOTS THE SERVER HAS NOT GOT (Roman's iPad, 10 Dec: new project of 135 shots, first save still going up, a group + a shooting order made meanwhile, the order left — "everything went crazy": the group showed 0 of 135, the order lost its shots). Two causes, both read in his log and the code:
+  (1) currentProject.pullNow — the catch-up fetch after leaving an order is forced and went past "a save is running" (the sending before it returns at once when a save is already in the air). It now WAITS for the save, sends what changed meanwhile, then fetches.
+  (2) accountFlow.applyCloudTreeToStore — a shot kept through a fetch (the server has not got it) was given a NEW number, against the rule of #406, and its versions / showing version / needs / notes were dropped (they are built from the server's answer only). The unsent group and order, put back after the fetch, still spoke the old numbers. A kept shot now keeps its number and everything filed under it.
+  Test 95 (two tests). testHooks.frameNumbers.
+
+## v5.0.391 · #943 — on dev, run 915 (10 Dec 14:57), 12 tests green
 - THE PROJECT'S FIRST SHOOTING ORDER, TAPPED FROM INSIDE A GROUP, IS THE PROJECT'S (Roman's iPhone, 10 Dec: "4 orders in that group… all called shooting order 1"). The line SHOOTING ORDER in the project's part of SORT BY made its order from the GROUP's shots and stamped it with the group; the project still had none, the line stayed, every tap made another. sortOrder.openOrderView goes out to the whole project first (as + ADD ORDER always did). Test 19, sixth test. Nothing was lost; the extra orders can be deleted with their ×.
 - THE SORT BY MENU SCROLLS, NOT THE PAGE BEHIND IT (Roman's iPhone, 10 Dec): never taller than the room under its button, scrolls in itself, a drag it cannot follow moves nothing. sortOrder.toggleSortDropdown.
 - CAMERA, PICTURE BOX: the full view stands whole under the camera, which dissolves into it (build 12) — it no longer grows out of the card there (Roman, 10 Dec). maxView.ts (__fh_maxOpenAtOnce, set by camera.ts for that one opening). Closing shrinks into the card as before.
