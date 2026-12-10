@@ -234,6 +234,16 @@ export function initFramehow(): void {
       let drawn = false;
       if (!state().sortEditingId) {
         document.querySelectorAll<HTMLElement>(`#overviewScroll .grid3x2-card-wrap[data-g3fid="${fid}"]`).forEach((el) => { drawn = true; renderGrid3x2Card(el, fid); });
+        // …AND ITS ROW IN THE VERSIONS VIEW (10 Dec, Roman in the App Store app: "I
+        // cannot add stars in VERSIONS… the stars appeared then later"). His log: the
+        // star was set and sent at every tap — and nothing was drawn. The shot's
+        // cards of the strip views are in the page there too, only not shown; they
+        // were drawn, that counted as "drawn", and the row he was looking at was
+        // never touched. It showed when something else redrew the page.
+        document.querySelectorAll<HTMLElement>(`#overviewScroll .overview-row[data-ofid="${fid}"]`).forEach((el) => {
+          drawn = true;
+          if (el.classList.contains('g4-row')) renderGrid4Row(el, fid); else renderOverviewRow(el, fid);
+        });
         document.querySelectorAll<HTMLElement>(`.frame-card[data-mfid="${fid}"]`).forEach((el) => { drawn = true; renderMainFrame(el, fid); });
         document.querySelectorAll<HTMLElement>(`.frame-card[data-vfid="${fid}"]`).forEach((el) => {
           if (!el.dataset.strip) return;

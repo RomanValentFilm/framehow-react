@@ -2200,6 +2200,9 @@ function renderSortEditView(el: HTMLElement, orderId: string): void {
     trace(`  the order is drawn while a break is being named ("${a?.value ?? ''}"${a?.readOnly ? ', the field still read-only' : ''}) — asked by ${who}`);
   }
   unlockBodyAfterBreakRename();
+  // (the space under the order while a break is named goes with the naming — a
+  // redraw can take the field away without the field ever saying it was left)
+  if (!breakBeingNamed()) el.style.paddingBottom = '';
   const s = state();
 
   let frames: Frame[];
@@ -3231,52 +3234,59 @@ function wireEditViewEvents(el: HTMLElement, orderId: string): void {
         }, 300);
       });
     } else if (hasTouchScreen) {
-      // iPad: prevent iOS scroll, focus manually without scrolling
+      // THE iPAD: THE CURSOR IS PUT IN AS THE FINGER LIFTS, WITH THE BREAK ALREADY
+      // WHERE THE KEYBOARD WILL NOT COVER IT (10 Dec, Roman, in the App Store app:
+      // "check the taps into break field" — and before, "I tapped like 3-5 times",
+      // "the text field jumped off screen"). His log from the app shows both faults:
+      //
+      //   17:22:35  cursor went into input at 604–627 … and NO keyboard line from the
+      //             shell at all; six seconds later "nothing was typed".
+      //   17:22:43  cursor in, keyboard 422 px — and the field stands at -68: off the
+      //             top of the screen.
+      //
+      // (1) The cursor was put in at the finger's FIRST TOUCH. iPadOS brings the
+      // keyboard for a cursor the page sets itself only when a tap has really
+      // happened — at the touch it sometimes did, sometimes not. And once the field
+      // had the cursor without a keyboard, every further tap was taken for "placing
+      // the cursor" and left alone: tap, tap, tap, nothing.
+      // (2) Half a second later the page looked whether a keyboard had come, by a
+      // measure the app shell never changes, concluded "a real keyboard is attached",
+      // moved the break to a quarter from the top and held the page — on top of the
+      // move iPadOS had already made for its keyboard. Twice moved: off the screen.
+      //
+      // Now: nothing at the touch. As the finger lifts from a tap, the break is
+      // brought a quarter from the top FIRST (there is always room for that: the
+      // order gets space below while a name is typed), then the cursor goes in.
+      // The field is above any keyboard before the keyboard comes, so nobody has to
+      // move it afterwards; and no guessing which keyboard it is. A real keyboard
+      // attached is looked after by the rule every field on the page has
+      // (keyboardRoom: the page is pinned when iPadOS says there is no room at all).
+      let down: { x: number; y: number } | null = null;
       inp.addEventListener('touchstart', (e) => {
-        // A TAP INTO A FIELD THAT ALREADY HAS THE CURSOR IS THE PERSON PLACING
-        // THE CURSOR (#527). Swallowing it kept the cursor at the end: "you
-        // cannot tap into the middle of the name's text … you have to delete
-        // the second word to get to the first". Left to iOS, which puts the
-        // cursor where the finger is; the page is already settled by then.
-        if (document.activeElement === inp) return;
+        const t = e.touches[0];
+        down = t ? { x: t.clientX, y: t.clientY } : null;
+      }, { passive: true });
+      inp.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0];
+        const was = down; down = null;
+        if (!was || !t || Math.hypot(t.clientX - was.x, t.clientY - was.y) > 10) return;   // a drag, not a tap
+        // A TAP INTO A FIELD THAT IS BEING TYPED IN IS THE PERSON PLACING THE CURSOR
+        // (#527) — left to iOS. Only when it really can be typed in: a field that has
+        // the cursor but is still locked gets its keyboard here like any other.
+        if (document.activeElement === inp && !inp.readOnly) return;
         e.preventDefault();
         inp.removeAttribute('readonly');
-        inp.focus({ preventScroll: true });
+        el.style.paddingBottom = '70vh';                     // room to lift the last break of the order
+        const card = (inp.closest('.sort-break-card') as HTMLElement | null) ?? inp;
+        const top = card.getBoundingClientRect().top;
+        const want = window.innerHeight * 0.25;
         useStore.setState({ scrollHideGuard: Date.now() + 1200 });
-        // After 500ms, detect keyboard type:
-        // - Software keyboard: viewport shrinks → scroll input into view
-        // - Physical keyboard: viewport unchanged → scroll to 25% + hard-lock body
-        setTimeout(() => {
-          const vv = window.visualViewport;
-          if (!vv) return;
-          // ALREADY FROZEN — LEAVE IT (#526). A second tap into the same field
-          // (to place the cursor) measured the card again while the page was
-          // frozen: with the body fixed, the page's scroll reads as zero, the
-          // "25% from the top" came out wrong, and the card jumped elsewhere.
-          // Roman: "when I tap into the rename field again, it jumps down".
-          if (document.body.style.position === 'fixed') return;
-          const rect = inp.getBoundingClientRect();
-          if (rect.bottom > vv.height) {
-            // Software keyboard covers input — scroll into view (don't touch, working)
-            useStore.setState({ scrollHideGuard: Date.now() + 800 });
-            inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          } else {
-            // Physical keyboard — scroll to 25% then freeze body with position:fixed
-            const card = inp.closest('.sort-break-card');
-            useStore.setState({ scrollHideGuard: Date.now() + 800 });
-            const cardTop = card ? card.getBoundingClientRect().top + window.scrollY : window.scrollY;
-            const lockY = Math.max(0, cardTop - window.innerHeight * 0.25);
-            window.scrollTo(0, lockY);
-            // position:fixed is the only iOS-proof scroll lock
-            document.body.style.position = 'fixed';
-            document.body.style.top = `-${lockY}px`;
-            document.body.style.width = '100%';
-            document.body.style.overflow = 'hidden';
-          }
-        }, 500);
+        if (top > want + 30) window.scrollBy(0, top - want);
+        if (document.activeElement === inp) inp.blur();      // (had the cursor, had no keyboard: asked for again)
+        inp.focus({ preventScroll: true });
+        trace(`break name: tapped — the break stood at ${Math.round(top)}, now at ${Math.round(card.getBoundingClientRect().top)} of ${window.innerHeight}; the cursor goes in as the finger lifts`);
       }, { passive: false });
-      // Unlock body when input loses focus
-      inp.addEventListener('blur', () => unlockBodyAfterBreakRename());
+      inp.addEventListener('blur', () => { el.style.paddingBottom = ''; unlockBodyAfterBreakRename(); });
     } else {
       // Desktop: just remove readonly on mousedown, native focus handles cursor position
       inp.addEventListener('mousedown', () => { inp.removeAttribute('readonly'); });

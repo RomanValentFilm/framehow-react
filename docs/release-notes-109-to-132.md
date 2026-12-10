@@ -952,8 +952,12 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.399 · #951 (next)
-Nothing in it yet.
+## v5.0.400 · #952 (next)
+What is in it so far (files only):
+- NAMING A BREAK ON THE iPAD (Roman, in the App Store app, 10 Dec; his log there: cursor in at 17:22:35 with NO keyboard line from the shell; at 17:22:43 the keyboard came and the field stood at -68, off the top). The cursor is now put in as the finger LIFTS from a tap (a real tap: iPadOS brings the keyboard), not at the first touch; a field that has the cursor but is still locked is no longer left alone on the next tap; the break is brought a quarter from the top BEFORE the cursor goes in (the order gets room below while a name is typed), so nothing has to move it afterwards; the half-second "which keyboard is it" check with its holding of the page is gone. sortOrder.ts.
+- A STAR SHOWS AT ONCE IN THE VERSIONS VIEW (Roman, same check: "I cannot add stars in VERSIONS… appeared then later"). The star tap drew the shot's unseen strip cards and not its row. init.ts. Test 97.
+
+## v5.0.399 · #951 — LIVE, run 925 (10 Dec 17:19), 12 tests green; no full run before it (Roman's decision; full run tonight). Carries v5.0.395–398: breaks past each other, exports with every break, Keynote break as one object, the export log line.
 
 ## v5.0.398 · #950 — on dev, run 924 (10 Dec 17:05)
 - KEYNOTE / POWERPOINT: A BREAK IS ONE OBJECT (Roman, 10 Dec: the name and the bar moved apart). The bar is now the text box itself — a filled rounded shape holding the name; one thing to select and move, the name still editable. exports.ts addBreakBar. The name starts 4 pt from the bar's edge (was 0.1 in).
