@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.388 · #940 (next)
-Nothing in it yet — the full run (909) is on these files.
+## v5.0.389 · #941 (next)
+What is in it so far (files only):
+- A PHONE TURNED IN THE ONE-STRIP VIEW STAYS ON ITS SHOT (Roman's iPhone, 10 Dec; his log: shot 23 in the middle, turned, "the turn keeps shot 24", then 22, 23, 31, 33). The card noted as the middle one was renewed while the device was turning — from the page laid out anew at the old scroll position — just before the turn rule read it. view.ts: the scroll note is left alone from the moment the window has another shape until the turn rule has dealt with it; one log line says so. Test 94, fourth test (six turns on a phone). Any device, any view: the same note serves them all.
+
+## v5.0.388 · #940 — on dev, run 910 (10 Dec 10:16). FULL RUN 909: 210 passed, 2 failed; both failed tests green by themselves in run 910 (12/12).
 
 ## v5.0.387 · #939 — on dev, run 908 (9 Dec 18:11)
 - iPHONE HELD SIDEWAYS: A BOX IS FITTED ABOVE THE KEYBOARD THERE TOO (Roman, 9 Dec: WRITE in landscape — OK under the keys, the box would not scroll, the page behind did, the only way out was turning the phone). keyboardRoom.ts threw away a free area under 100 px as a false reading; a phone in landscape really has about 90. Now only under 40 is false (the hardware-keyboard reading is 0). The box is never taller than the room, scrolls in itself, and a drag at its end does not move the page behind (overscroll contained). One log line when a box is fitted. Cause read from the code and his log (window 320 high), to be proved on his iPhone.

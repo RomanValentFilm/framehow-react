@@ -132,3 +132,42 @@ test('upright and back in 3x2: five seconds without a tap give the two strips', 
   expect(await d.viewMode(), 'TURNING BACK BROUGHT 3x2 BY ITSELF after the five seconds').toBe('both');
   await d.close();
 });
+
+// A PHONE, ONE STRIP, TURNED AGAIN AND AGAIN: THE SAME SHOT STAYS (10 December,
+// Roman's iPhone: "when I turn the phone in the one-strip view it does not stay on
+// the same frame"). His log: shot 23 in the middle, turned — "the turn keeps shot
+// 24"; then 22, 23, 31, 33. The card noted as the middle one was renewed WHILE the
+// phone was turning, from a page laid out anew at the old scroll position.
+test('upright and back on a phone: six turns in the one-strip view, still the same shot', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const d = await Device.open(browser, 'phone', token, false, { phone: { width: 390, height: 844 } });
+  await d.newProjectOfKind('PHONE TURNS', 'landscape', 15);
+  await d.settle();
+  if (await d.page.locator('#projectListModal').isVisible()) {
+    await d.page.locator('#projectListClose').click(); await d.page.waitForTimeout(300);
+  }
+  const fid = await d.page.evaluate(() => {
+    const all = (Array.from(document.querySelectorAll('#mainScroll .frame-card[data-mfid]')) as HTMLElement[]).filter((e) => !!e.offsetParent);
+    all[7].scrollIntoView({ block: 'center' });
+    return all[7].dataset.mfid!;
+  });
+  await d.page.waitForTimeout(900);
+  const middle = () => d.page.evaluate(() => {
+    let best = '', dist = Infinity;
+    for (const c of Array.from(document.querySelectorAll('#mainScroll .frame-card[data-mfid]')) as HTMLElement[]) {
+      if (!c.offsetParent) continue;
+      const r = c.getBoundingClientRect(); const dd = Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
+      if (dd < dist) { dist = dd; best = c.dataset.mfid!; }
+    }
+    return best;
+  });
+  expect(await middle(), 'shot 8 is the middle card before any turn').toBe(fid);
+  for (let i = 1; i <= 6; i++) {
+    await d.page.setViewportSize(i % 2 ? { width: 844, height: 390 } : { width: 390, height: 844 });
+    await d.page.waitForTimeout(1900);
+    const now = await middle();
+    say(`   turn ${i} (${i % 2 ? 'sideways' : 'upright'}): the middle card is ${now === fid ? 'still shot 8' : `ANOTHER ONE (${now})`}`);
+    expect(now, `AFTER TURN ${i} ANOTHER SHOT IS IN THE MIDDLE`).toBe(fid);
+  }
+  await d.close();
+});

@@ -1578,12 +1578,29 @@ export function handleOrientationFlip(liveTurn = false): void {
 
 export function wireScrollHandlers(): void {
   let _scrollTrackTimer: number | null = null;
+  // (the shape of the window the turn rule last dealt with — see the scroll note below)
+  let _lastOrient = window.innerWidth > window.innerHeight ? 'L' : 'P';
+  let _saidTurning = false;
   window.addEventListener(
     'scroll',
     () => {
       if (_scrollTrackTimer) return;
       _scrollTrackTimer = window.setTimeout(() => {
         _scrollTrackTimer = null;
+        // NOT WHILE THE DEVICE IS TURNING (10 Dec, Roman's iPhone, one strip: "when I
+        // turn the phone it does not stay on the same frame"; his log: shot 23 in the
+        // middle, turned, "the turn keeps shot 24"; then 22, 23, 31, 33 — a card
+        // further at every turn). The turn lays the page out anew at the old scroll
+        // position: another card stands in the middle for a moment, the browser says
+        // "scrolled", and that card was written down as the middle one — just before
+        // the turn rule asked which card to keep. From the moment the window has
+        // another shape until the turn rule has dealt with it, the note is left alone.
+        const shape = window.innerWidth > window.innerHeight ? 'L' : 'P';
+        if (shape !== _lastOrient) {
+          if (!_saidTurning) { _saidTurning = true; trace(`the middle card (${state().centerFid ?? 'none'}) is not renewed: the device is turning`); }
+          return;
+        }
+        _saidTurning = false;
         _updateCenterFid();
       }, 100);
     },
@@ -1607,7 +1624,6 @@ export function wireScrollHandlers(): void {
   }, { passive: true });
 
   let resizeTimer: number | null = null;
-  let _lastOrient = window.innerWidth > window.innerHeight ? 'L' : 'P';
   window.addEventListener('resize', () => {
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
