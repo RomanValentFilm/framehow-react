@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.402 · #954 (next)
+## v5.0.403 · #955 (next)
 What is in it so far (files only):
+- THE BAR OF AN OPEN ORDER SAYS WHICH GROUP, AS THE MENU DOES (Roman, 10 Dec): "STORY FLOW / G3", "SHOOTING ORDER 1 / G3" — the same red "/ group" beside the name; nothing for the whole project. sortOrder.renderSortEditView.
+
+## v5.0.402 · #954 — LIVE, run 928 (10 Dec 17:51), 5 tests green
 - NAMING A BREAK, THE LAST CASE (Roman's log from the app, v5.0.401: two taps without a keyboard, both with the cursor put into the still-locked field a second before, by iPadOS, from a tap this code had let go as a drag). A tap is a tap up to 30 px of sliding (was 10) and needs no remembered start; a locked field that is handed the cursor gives it straight back. sortOrder.ts.
 
 ## v5.0.401 · #953 — LIVE, run 927 (10 Dec 17:43), 15 tests green; no full run before it (full run tonight)

@@ -1,3 +1,5 @@
+STATE 10 Dec 17:55: LIVE = DEV = v5.0.402 · #954 (run 928 "Dev AND LIVE are up", 5/5). Files v5.0.403 · #955: the bar says "/ group" (agreed, built, not deployed). Next run number 929.
+ Roman: renaming a story flow of a group is not possible — NORMAL (a story flow has no name of its own); naming group story flows = a feature for after the App Store if wanted.
 10 Dec 18:10 Roman's log from the app on v5.0.401 — READ:
  STARS WORK: "star: shot 21 · ver · the version at place 4 now has 3 star(s) and stands at place 1 of 6 — the row: 3★ | 2★ | 0★ …" (he: "stars ok").
  DONE IN VERSIONS WORKS: 17:44:50 "shrink moved for 307 ms … to 268×143 at 889,589". (Still "card back in place — no card of this shot on screen" there: the put-back does not know the VERSIONS row — small, after the App Store.)

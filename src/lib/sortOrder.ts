@@ -2265,6 +2265,17 @@ function renderSortEditView(el: HTMLElement, orderId: string): void {
           + ` press DONE on each when checked.</div>`;
   }
 
+  // THE BAR SAYS WHICH GROUP, AS THE MENU DOES (10 Dec, Roman: "could the story
+  // flow of a group not have the same '/ group' after the name in the text line
+  // in the bar, like we have in the menu?" — "and yes" for shooting orders too).
+  // Beside the name, not in it: the name of an order is still what is renamed.
+  const inWhichGroup = ((): string => {
+    if (order) return groupSuffix(order);
+    const gid = storyFlowGroup(orderId) ?? s.activeGroupId ?? null;
+    const g = gid == null ? null : s.groups.find((x) => x.id === gid);
+    return g ? ` <span class="sort-dd-group">/ ${escH(g.name)}</span>` : '';
+  })();
+
   // Header — breadcrumb + ADD BREAK button for custom orders
   // Name is always tappable to edit (independent of bracket state)
   html += `
@@ -2274,8 +2285,8 @@ function renderSortEditView(el: HTMLElement, orderId: string): void {
         <span class="sort-edit-sep">&rsaquo;</span>
         ${!isStoryFlow(orderId)
           ? `<span class="sort-edit-name-static" data-sort-namelabel="${orderId}">${orderName}</span>
-             <input class="sort-edit-name sort-edit-name-hidden" value="${orderName}" data-sort-rename="${orderId}" />`
-          : `<span class="sort-edit-name-static">${orderName}</span>`}
+             <input class="sort-edit-name sort-edit-name-hidden" value="${orderName}" data-sort-rename="${orderId}" />${inWhichGroup}`
+          : `<span class="sort-edit-name-static">${orderName}</span>${inWhichGroup}`}
       </div>
       <div class="sort-edit-header-right">
         ${!isStoryFlow(orderId) ? (bracketActive
