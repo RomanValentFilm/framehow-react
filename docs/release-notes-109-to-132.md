@@ -952,8 +952,10 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.387 · #939 (next)
-What is in it so far (files only):
+## v5.0.388 · #940 (next)
+Nothing in it yet — the full run (909) is on these files.
+
+## v5.0.387 · #939 — on dev, run 908 (9 Dec 18:11)
 - iPHONE HELD SIDEWAYS: A BOX IS FITTED ABOVE THE KEYBOARD THERE TOO (Roman, 9 Dec: WRITE in landscape — OK under the keys, the box would not scroll, the page behind did, the only way out was turning the phone). keyboardRoom.ts threw away a free area under 100 px as a false reading; a phone in landscape really has about 90. Now only under 40 is false (the hardware-keyboard reading is 0). The box is never taller than the room, scrolls in itself, and a drag at its end does not move the page behind (overscroll contained). One log line when a box is fitted. Cause read from the code and his log (window 320 high), to be proved on his iPhone.
 - THE PAGE BEHIND THE WRITE BOX DOES NOT SCROLL (Roman, 9 Dec): the finger/wheel guard of the other boxes now covers .text-modal too (modalScrollGuard.ts). The page is not pinned there — a turn with WRITE open still brings the shot back.
 - TURNED WHILE THE CAMERA WAS OPEN: THE CARD LANDS IN THE MIDDLE OF THE SCREEN (Roman, 9 Dec: "same position, or middle when you turn the device"). Not turned: exactly where it stood, as before. actions.ts putBack (cameraTurnedSinceCam). Test 50: the four turned cases expect the middle.
