@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.396 · #948 (next)
+## v5.0.397 · #949 (next)
 What is in it so far (files only):
+- LOG ONLY: an export of an order says which order it was given, how many shots, which breaks and how many it prints (PDF and PowerPoint). Roman, 10 Dec: "breaks in powerpoint missing" — the code for both is the same; to see what the PowerPoint export was actually asked for.
+
+## v5.0.396 · #948 — on dev, run 922 (10 Dec 16:47), 3 tests green
 - THE EXPORT OF AN ORDER PRINTS EVERY BREAK, IN THE ORDER OF THE SCREEN (Roman, 10 Dec: "this has to be the same... all breaks printed in the same order as in shooting order or story flow", "also breaks standing before the first shot"). PDF and Keynote/PowerPoint (exports.ts, layout "sortby"): it kept ONE name per place, so of two breaks before the same shot only the last was printed, and a break after the last shot never. Now a list per place in the breaks' own order (breakOrder.inOrder), the breaks of a shot stay on the page of their shot, and what stands after the last shot is printed at the end. A break without a name is still not printed (as before).
 
 ## v5.0.395 · #947 — on dev, run 921 (10 Dec 16:43), 7 tests green

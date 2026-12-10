@@ -1273,6 +1273,8 @@ export async function runExport(): Promise<void> {
       const at = Math.max(0, Math.min(b.position, frames.length));
       breaksAt.set(at, [...(breaksAt.get(at) ?? []), { title: t, paint: breakPaint(b) }]);   // the break's colour (11 Nov)
     }
+    // (said in the log — 10 Dec, Roman: "breaks in powerpoint missing": which order was exported, and which breaks it was given)
+    trace(`export PDF: order ${sortOrderId} · ${frames.length} shot(s) · ${sortBreaks.length} break(s) given${sortBreaks.length ? ': ' + inOrder(sortBreaks).map((b) => `"${(b.text || '').trim() || '(no name)'}"@${b.position}`).join(' ') : ''} · ${[...breaksAt.values()].reduce((n, l) => n + l.length, 0)} to print`);
     const BREAK_H = 5.6;                    // .sort-break-card: 4px pad + 14px text + 4px pad
     const drawBreakBar = (title: string, paint: { fill: string; light: boolean }): void => {
       // .sort-break-card — full-width bar in the break's own colour (grey,
@@ -2282,6 +2284,8 @@ export async function runPptxExport(): Promise<void> {
       const at = Math.max(0, Math.min(b.position, frames.length));
       breaksAt.set(at, [...(breaksAt.get(at) ?? []), { title: t, paint: breakPaint(b) }]);   // the break's colour (11 Nov)
     }
+    // (said in the log — 10 Dec, Roman: "breaks in powerpoint missing": which order was exported, and which breaks it was given)
+    trace(`export PowerPoint: order ${sortOrderId} · ${frames.length} shot(s) · ${sortBreaks.length} break(s) given${sortBreaks.length ? ': ' + inOrder(sortBreaks).map((b) => `"${(b.text || '').trim() || '(no name)'}"@${b.position}`).join(' ') : ''} · ${[...breaksAt.values()].reduce((n, l) => n + l.length, 0)} to print`);
 
     const HEADER_BOTTOM = 0.68;   // meta rows end at ~0.6in
 
