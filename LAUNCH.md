@@ -1,3 +1,5 @@
+STATE 11 Dec 18:55: LIVE = DEV = v5.0.404 · #956 (run 931 "Dev AND LIVE are up", 25/25: nothing scrolls behind a layer). Files v5.0.405 · #957. Next run number 932. BUILT: every menu longer than the screen scrolls itself; guard covers every box/menu; SETUPS left out (page scrolls); rule in CLAUDE.md; test 98 second test. tsc 0, bench all good.
+
 STATE 11 Dec: files v5.0.404 · #956 = "nothing scrolls behind a layer" (Roman, draw view on iPhone scrolled the 3x2 behind). Built, tsc 0, bench all good, test 98. LIVE = DEV = v5.0.403 (full run 930 green). Next run number 931.
 
 STATE 11 Dec: FULL RUN 930 GREEN — 219 passed, 0 failed, 6 skipped (the same parked fixme tests), 1.5 h, on files v5.0.403. LIVE = DEV = v5.0.403 · #955 = what was tested. Files v5.0.404 · #956 (number only). Next run number 931. NEXT: App Store Connect — build 12, review-notes log line, age rating, demo project → Add for Review.

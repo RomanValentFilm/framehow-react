@@ -178,6 +178,13 @@ DRAW, CAM, WRITE, MAX VIEW — the interaction with the pictures/canvases, only 
 lands in the view where the button was pressed, the card at the same place;
 3x2 never comes back by itself. Read docs/turn-rules.md before touching any of them.
 
+## NOTHING SCROLLS BEHIND WHAT IS OPEN ON TOP (11 Dec, Roman — a product rule)
+- No page scrolls behind a layer, box, notice or menu that is open on top (draw view, full view, camera, framing screen, WRITE, every box, the picture box, the Menu, SORT BY…).
+- Everything INSIDE the open thing scrolls: its lists, its fields, the picture box.
+- A menu longer than the screen scrolls itself — never the page behind.
+- SETUPS is NOT a layer: with SETUPS open, the storyboard behind it scrolls.
+- Done in ONE place: src/lib/modalScrollGuard.ts (LAYERS). A new box, sheet or menu goes into LAYERS (or is named …Modal / …Overlay / …Sheet). Test 98.
+
 ## ALWAYS SAY HOW LONG A TEST RUN WILL TAKE
 
 Roman is waiting at the other end with nothing to look at. Every time a run is

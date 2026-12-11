@@ -61,3 +61,38 @@ test('nothing scrolls behind the draw view; the page itself still scrolls', asyn
   expect(await fingerUp(d, '#mainScroll'), 'AFTER THE DRAW VIEW THE PAGE NO LONGER SCROLLS').toBe(false);
   await d.close();
 });
+
+// THE MENU AND SETUPS (Roman, same evening: "when a menu is longer than the screen
+// it has to scroll (the menu itself, not the page behind)… but if you have the
+// SETUP open, then you should be able to scroll the page behind it").
+test('nothing scrolls behind the Menu, which scrolls itself; with SETUPS open the page still scrolls', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const d = await Device.open(browser, 'desktop', token);
+  await d.newProject('Menu and setups', 6);
+  await d.settle();
+  if (await d.page.locator('#projectListModal').isVisible()) {
+    await d.page.locator('#projectListClose').click(); await d.page.waitForTimeout(300);
+  }
+
+  say('the Menu open: a finger on it does not move the page; the Menu can scroll itself');
+  await d.page.evaluate(() => document.getElementById('mainMenu')!.classList.add('open'));
+  await d.page.waitForTimeout(150);
+  const menu = await d.page.evaluate(() => {
+    const m = document.getElementById('mainMenu')!;
+    const cs = getComputedStyle(m);
+    return { overflowY: cs.overflowY, maxHeight: cs.maxHeight };
+  });
+  say(`   the Menu: overflow-y ${menu.overflowY}, max-height ${menu.maxHeight}`);
+  expect(menu.overflowY, 'THE MENU CANNOT SCROLL ITSELF').toBe('auto');
+  expect(menu.maxHeight, 'THE MENU HAS NO LIMIT: IT CAN RUN PAST THE SCREEN').not.toBe('none');
+  expect(await fingerUp(d, '#mainMenu'), 'A FINGER ON THE MENU STILL SCROLLS THE PAGE BEHIND').toBe(true);
+  await d.page.evaluate(() => document.getElementById('mainMenu')!.classList.remove('open'));
+
+  say('SETUPS open: the storyboard behind it still scrolls');
+  await d.page.locator('#setupsBtn').click();
+  await d.page.waitForTimeout(500);
+  expect(await d.page.evaluate(() => document.body.classList.contains('setup-lock')), 'SETUPS is open').toBe(true);
+  expect(await fingerUp(d, '#mainScroll'), 'WITH SETUPS OPEN THE PAGE NO LONGER SCROLLS').toBe(false);
+  expect(await fingerUp(d, '#setupBar'), 'A FINGER ON THE SETUP BAR IS HELD — SETUPS IS NOT A LAYER').toBe(false);
+  await d.close();
+});

@@ -1,3 +1,9 @@
+// THE RULE (Roman, 11 Dec): NOTHING SCROLLS BEHIND A LAYER, BOX OR MENU THAT IS
+// OPEN ON TOP. Everything INSIDE it scrolls (lists, fields, the picture box); a
+// menu longer than the screen scrolls itself. SETUPS is not a layer: the
+// storyboard behind it scrolls. A new box, sheet or menu goes into LAYERS below
+// (or is named …Modal / …Overlay / …Sheet, which are in it already).
+//
 // A BOX ON TOP: THE BOX MOVES, NEVER THE PAGE BEHIND IT (16 Nov, Roman, iPad:
 // "when I want to move the project list, the page behind it moves instead").
 //
@@ -42,6 +48,12 @@ const LAYERS = [
   '.notes-tbl-settings-overlay', '.sort-bracket-confirm',
   '.group-sidebar', '.progress-overlay',
   '#pictsLibrary',               // the picture box at the bottom
+  // every box, sheet and notice by its name, and the menus (same list as quietMoment's ON_TOP)
+  '[id$="Modal"]', '[id$="Overlay"]', '[id$="Sheet"]',
+  '#importantNote', '.new-project-overlay',
+  '#mainMenu', '#sortDropdown', '#cameraModeMenu', '#cameraRatioMenu', '#cropModeMenu', '#cropRatioMenu',
+  // NOT HERE: SETUPS. SETUPS is not a layer — it is the page in setup mode, and
+  // the storyboard behind it must scroll (Roman, 11 Dec).
 ].join(',');
 function layerUnderTheFinger(from: EventTarget | null): HTMLElement | null {
   return from instanceof Element

@@ -405,8 +405,10 @@
   @media (hover:hover){.new-project-modal .np-btn:hover{background:#b01f2a !important;}}
   @media (hover:hover){.new-project-modal .np-btn[data-choice="cancel"]:hover{background:#333 !important;}}
   .load-menu-wrap{position:relative;display:inline-block;}
-  .load-menu{position:absolute;top:100%;right:0;margin-top:6px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;z-index:100;min-width:210px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;touch-action:manipulation;}
+  .load-menu{position:absolute;top:100%;right:0;margin-top:6px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:calc(100dvh - 44px - var(--sat) * 0.5 - 16px);z-index:100;min-width:210px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;touch-action:manipulation;}
   .load-menu.open{display:block;}
+  /* A MENU LONGER THAN THE SCREEN SCROLLS ITSELF (11 Dec, Roman) — the camera menus too. */
+  .camera-ratio-menu,.cam-mode-menu{max-height:calc(100dvh - max(16px,var(--sat)) - 96px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
   .load-menu button{display:block;width:100%;text-align:left;padding:10px 14px;font-family:var(--font);font-size:12px;font-weight:500;color:#ddd;background:none;border:none;cursor:pointer;border-bottom:1px solid var(--border);touch-action:manipulation;}
   .load-menu button:last-child{border-bottom:none;}
   @media (hover:hover){.load-menu button:hover{background:var(--surface2);}}
