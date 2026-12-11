@@ -17,8 +17,36 @@ function openBox(): HTMLElement | null {
  *  background when the write modal is open"). For the finger only — the page is
  *  not pinned behind it as it is behind the other boxes: a turn of the phone with
  *  WRITE open must still be able to bring the shot back on screen. */
-function boxUnderTheFinger(): HTMLElement | null {
-  return openBox() ?? document.querySelector<HTMLElement>('.text-modal:not(.hidden)');
+function boxUnderTheFinger(from: EventTarget | null): HTMLElement | null {
+  // the layer the finger is ON (11 Dec: before, an open box elsewhere won and a
+  // finger on the draw view was let through)
+  return layerUnderTheFinger(from)
+    ?? openBox()
+    ?? document.querySelector<HTMLElement>('.text-modal:not(.hidden)');
+}
+
+/** …AND EVERY OTHER LAYER THAT COVERS THE PAGE (11 Dec, Roman's iPhone: in the
+ *  draw view a finger moved outside the picture scrolled the 3x2 behind it, and
+ *  closing the draw view landed somewhere else). A finger that starts on any of
+ *  these layers moves only what can scroll inside that layer — never the page
+ *  behind. The layer is found from the touched element itself, so it counts only
+ *  while it is on screen. */
+const LAYERS = [
+  '.fs-overlay',                 // the draw view
+  '#maxView',                    // the full view
+  '.camera-overlay', '.crop-overlay',
+  '.label-modal', '.confirm-modal',
+  '.export-chooser', '.export-modal',
+  '.strip-tag-overlay', '.setup-pill-hint',
+  '.g3-needs-overlay', '.g3-notes-overlay',
+  '.notes-tbl-settings-overlay', '.sort-bracket-confirm',
+  '.group-sidebar', '.progress-overlay',
+  '#pictsLibrary',               // the picture box at the bottom
+].join(',');
+function layerUnderTheFinger(from: EventTarget | null): HTMLElement | null {
+  return from instanceof Element
+    ? from.closest<HTMLElement>(`.account-modal:not(.hidden),.text-modal:not(.hidden),${LAYERS}`)
+    : null;
 }
 
 /** Something between the touched element and the box that can still scroll that way. */
@@ -70,17 +98,33 @@ export function wireModalScrollGuard(): void {
   _wired = true;
   watchTheBoxes();
   let startY = 0;
-  document.addEventListener('touchstart', (e) => { startY = e.touches[0]?.clientY ?? 0; }, { passive: true, capture: true });
+  let startX = 0;
+  let toldThisTouch = false;
+  document.addEventListener('touchstart', (e) => {
+    startY = e.touches[0]?.clientY ?? 0;
+    startX = e.touches[0]?.clientX ?? 0;
+    toldThisTouch = false;
+  }, { passive: true, capture: true });
   document.addEventListener('touchmove', (e) => {
-    const box = boxUnderTheFinger();
+    const box = boxUnderTheFinger(e.target);
     if (!box || e.touches.length !== 1) return;
     if (!box.contains(e.target as Node)) return;               // something above the box (a notice): its own business
+    if (e.target instanceof HTMLInputElement && e.target.type === 'range') return;   // a slider moves itself
     const dy = startY - e.touches[0].clientY;                   // > 0: the finger goes up, the content should too
+    const dx = startX - e.touches[0].clientX;
     if (Math.abs(dy) < 2) return;
-    if (!canScrollInside(e.target, box, dy) && e.cancelable) e.preventDefault();
+    if (Math.abs(dx) > Math.abs(dy)) return;                    // sideways: the page behind cannot go sideways
+    if (!canScrollInside(e.target, box, dy) && e.cancelable) {
+      e.preventDefault();
+      if (!toldThisTouch) {
+        toldThisTouch = true;
+        const name = box.id ? `#${box.id}` : `.${(box.className || '').toString().split(' ')[0]}`;
+        void import('./syncTrace').then(({ trace }) => trace(`page behind held: a finger moved on ${name}, the page did not move (at ${Math.round(window.scrollY)} px)`));
+      }
+    }
   }, { passive: false, capture: true });
   document.addEventListener('wheel', (e) => {
-    const box = boxUnderTheFinger();
+    const box = boxUnderTheFinger(e.target);
     if (!box || !box.contains(e.target as Node) || e.ctrlKey) return;
     if (!canScrollInside(e.target, box, e.deltaY) && e.cancelable) e.preventDefault();
   }, { passive: false, capture: true });

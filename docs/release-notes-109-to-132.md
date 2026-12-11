@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.403 · #955 (next)
+## v5.0.404 · #956 (next)
 What is in it so far (files only):
+- NOTHING SCROLLS BEHIND A LAYER (Roman, 11 Dec, iPhone: in the draw view a finger moved beside the picture scrolled the 3x2 behind it; closing the draw view landed elsewhere). The guard that held the page behind the account boxes and WRITE now covers every layer over the page: draw view, full view, camera, crop, label/confirm boxes, export boxes, tag/needs/notes boxes, notes settings, break confirm, group list, progress, the picture box. What can scroll inside a layer still scrolls; sliders and sideways moves are left alone. Log line "page behind held: a finger moved on …". modalScrollGuard.ts. Test 98.
+
+## v5.0.403 · #955 — LIVE, run 929 (10 Dec 17:56), 7 tests green; no full run before it (full run tonight)
 - THE BAR OF AN OPEN ORDER SAYS WHICH GROUP, AS THE MENU DOES (Roman, 10 Dec): "STORY FLOW / G3", "SHOOTING ORDER 1 / G3" — the same red "/ group" beside the name; nothing for the whole project. sortOrder.renderSortEditView.
 
 ## v5.0.402 · #954 — LIVE, run 928 (10 Dec 17:51), 5 tests green

@@ -1,3 +1,9 @@
+STATE 11 Dec: files v5.0.404 · #956 = "nothing scrolls behind a layer" (Roman, draw view on iPhone scrolled the 3x2 behind). Built, tsc 0, bench all good, test 98. LIVE = DEV = v5.0.403 (full run 930 green). Next run number 931.
+
+STATE 11 Dec: FULL RUN 930 GREEN — 219 passed, 0 failed, 6 skipped (the same parked fixme tests), 1.5 h, on files v5.0.403. LIVE = DEV = v5.0.403 · #955 = what was tested. Files v5.0.404 · #956 (number only). Next run number 931. NEXT: App Store Connect — build 12, review-notes log line, age rating, demo project → Add for Review.
+
+STATE 10 Dec 17:58: LIVE = DEV = v5.0.403 · #955 (run 929 "Dev AND LIVE are up", 7/7). Files v5.0.404 · #956. Next run number 930 = FULL RUN tonight. WAITING in the app: the bar "/ group" in a group's story flow; break name tapped 5–6 times (first tap → keyboard).
+
 STATE 10 Dec 17:55: LIVE = DEV = v5.0.402 · #954 (run 928 "Dev AND LIVE are up", 5/5). Files v5.0.403 · #955: the bar says "/ group" (agreed, built, not deployed). Next run number 929.
  Roman: renaming a story flow of a group is not possible — NORMAL (a story flow has no name of its own); naming group story flows = a feature for after the App Store if wanted.
 10 Dec 18:10 Roman's log from the app on v5.0.401 — READ:
