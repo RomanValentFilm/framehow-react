@@ -1,3 +1,11 @@
+STATE 11 Dec 22:25: run 935 RED on the TEST only (phone part expected NOTES on; the phone refused a third column) — nothing deployed. THE PROOF IS IN IT: 14 comparisons old vs new, all "the same to the letter"; 135 shots + versions + NEEDS + NOTES: old 1476 ms → new 61 ms (Mac); NEEDS only 729 → 39; NOTES only 372 → 20; iPad 128 → 16; upright project 122 → 62 (its picture-room step untouched). Phone part made tolerant. Next run number 936.
+
+STATE 11 Dec 22:15: files v5.0.407 · #959 BUILT: syncCardHeights measures all rows first, then sets (the real cause of the slow NEEDS/NOTES: 1410 ms per pass in Roman's log, 2–3 passes per tap; the rebuild itself 0.07 s). Old way kept for test 99 (old vs new, to the letter). tsc 0, bench all good. NOT run yet. LIVE = DEV = v5.0.406. Next run number 935. Plan: dev first (NOT live) → Roman's iPhone log line "heights: …" → full run → live.
+
+STATE 11 Dec 21:30: SPEED — Roman's iPhone log: NOTES/NEEDS tap = whole-page rebuild (135 shots: code 110–280 ms, screen 1.4–4.2 s). Cause read in render.ts: every view tap rebuilds main + version + strip cards + a full notes card (typing box + 4 buttons) per shot, pictures made new with decoding="sync", a tab per version. Test 99 written (measure only, skipped unless FH_SPEED=1): A 135 empty / B 135 pictures / C +405 versions +notes / D 300 shots. Fix plan agreed in words: tap touches only its column; light notes (typing box on tap); on-screen cards first; pictures kept. No app change yet. Next run number 934.
+
+STATE 11 Dec 20:55: LIVE = DEV = v5.0.406 · #958 (run 933 "Dev AND LIVE are up", 7/7: nothing scrolls behind SORT BY or the Menu). Files v5.0.407 · #959. Next run number 934. WAITING: Roman on the iPhone. iPad test of 98 offered (not agreed yet).
+
 STATE 11 Dec 20:55: files v5.0.406 · #958 BUILT: nothing scrolls behind SORT BY / the Menu (finger beside the menu held; Menu checked by test 98 second test too). tsc 0, bench all good, test 98 third test. LIVE = DEV = v5.0.405. Next run number 933.
 
 STATE 11 Dec 20:40: LIVE = DEV = v5.0.405 · #957 (run 932 "Dev AND LIVE are up", 27/27: menus scroll themselves, nothing scrolls behind any box or menu, SETUPS scrolls). Files v5.0.406 · #958. Next run number 933. WAITING: Roman on the iPhone (Menu sideways, SETUPS, draw view). Then App Store Connect.

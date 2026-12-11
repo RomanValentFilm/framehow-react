@@ -83,7 +83,444 @@ function _resetLockedIH(): void { _lockedIH = null; }
 const _notesBodyH: Record<number, number> = {};
 const _needsBodyH: Record<number, number> = {};
 
+// THE ROWS MADE LEVEL — MEASURE EVERYTHING FIRST, THEN SET EVERYTHING (11 Dec).
+//
+// Roman's iPhone, 135 shots: "when I'm in NEEDS and click NOTES it takes ages
+// till it appears". His log: the whole page rebuilt in 0.07 s with NEEDS and
+// NOTES off — and "heights before the turn's work 1410" ms with them on. This
+// function was the wait, not the rebuild: for each of the 135 rows it measured
+// a card and then set a height, and every measurement after a set makes the
+// device lay the whole page out again — hundreds of layouts for one tap, and
+// the function runs two or three times per tap.
+//
+// Now each step measures all its rows first and sets them afterwards: a handful
+// of layouts. The numbers that come out are the same ones — a row's
+// measurements never depended on the heights set for the rows before it. The
+// old way is kept below, untouched, so a test can hold the two against each
+// other (test 99); it goes when this has been live for a while.
+//
+// NOT changed here: the "picture room" step of an UPRIGHT project (a fitting),
+// which still measures card by card. Its time is in the log line at the end;
+// it is the next one to do, with numbers.
 export function syncCardHeights(): void {
+  // This function forces synchronous layout several times. If the page is
+  // momentarily shorter than the current scroll offset, iOS clamps the scroll
+  // and never restores it — the user gets thrown back to the first frame.
+  // Remember where we were and put it back if the browser moved us.
+  const _scrollY = window.scrollY;
+  const s = state();
+  const _t0 = performance.now();
+  let _tCaps = 0, _tNeeds = 0, _tNotes = 0, _tRows = 0;
+  // Gather card lists from all visible strip columns
+  const stripScrollIds = [
+    { strip: 'main', scrollId: 'mainScroll' },
+    { strip: 'ver', scrollId: 'versionsScroll' },
+    { strip: 'floor', scrollId: 'floorScroll' },
+    { strip: 'refs', scrollId: 'refsScroll' },
+  ];
+  const activeCardArrays: NodeListOf<Element>[] = [];
+  for (const { strip, scrollId } of stripScrollIds) {
+    if (!s.activeStrips.includes(strip as any)) continue;
+    const el = document.getElementById(scrollId);
+    if (!el) continue;
+    const cards = el.querySelectorAll('.frame-card');
+    activeCardArrays.push(cards);
+  }
+  // Tags column participates in height sync when visible
+  if (s.needsStripVisible) {
+    const tagsEl = document.getElementById('needsScroll');
+    if (tagsEl) {
+      const tagsCards = tagsEl.querySelectorAll('.needs-card');
+      if (tagsCards.length) activeCardArrays.push(tagsCards);
+    }
+  }
+  // Notes column participates in height sync when visible
+  if (s.notesStripVisible) {
+    const notesEl = document.getElementById('notesScroll');
+    if (notesEl) {
+      const notesCards = notesEl.querySelectorAll('.notes-card');
+      if (notesCards.length) activeCardArrays.push(notesCards);
+    }
+  }
+  // Aliases for backward compat in STEP 2 canvas capping
+  const mainCards = document.getElementById('mainScroll')?.querySelectorAll('.frame-card') || document.querySelectorAll('#mainScroll .frame-card');
+  const verCards = document.getElementById('versionsScroll')?.querySelectorAll('.frame-card') || document.querySelectorAll('#versionsScroll .frame-card');
+  const allCards = activeCardArrays.flatMap((nl) => Array.from(nl));
+
+  // STEP 1: Reset all cards to natural height
+  allCards.forEach((c) => {
+    (c as HTMLElement).style.height = 'auto';
+    (c as HTMLElement).style.minHeight = 'auto';
+    // Reset needs-body flex override from STEP 2b
+    const nb = c.querySelector('.needs-body') as HTMLElement | null;
+    if (nb) { nb.style.flex = ''; nb.style.height = ''; }
+    delete (c as HTMLElement).dataset.needsBodyH;
+    // Reset notes-body flex override from STEP 2b
+    const notesB = c.querySelector('.notes-body') as HTMLElement | null;
+    if (notesB) { notesB.style.flex = ''; notesB.style.height = ''; }
+    delete (c as HTMLElement).dataset.notesBodyH;
+  });
+
+  // STEP 2: Measure non-canvas overhead per card and cap the canvas so the
+  // full card (label + canvas + buttons) fits on screen without scrolling.
+  // Works for both portrait (9:16) and landscape (16:9) projects.
+  const toolbar = document.getElementById('mainToolbar');
+  const viewBar = document.querySelector('.view-bar');
+  const topChrome = (toolbar ? toolbar.getBoundingClientRect().height : 0)
+                  + (viewBar ? viewBar.getBoundingClientRect().height : 0);
+  // Touch devices: 90% (toolbar scrolls away). Desktop: 85%.
+  const factor = isTouch ? 0.9 : 0.85;
+  // iOS Safari + portrait: use locked innerHeight so bar toggling can't cause jumps.
+  // Everything else (landscape, desktop, PWA): use live innerHeight.
+  const vh = (_isIOS && !_isPWA && s.portraitMode) ? _getLockedIH() : window.innerHeight;
+  const target = Math.floor((vh - topChrome) * factor);
+
+  // Portrait: always cap (canvas is taller than wide, overflows everywhere).
+  // Landscape: only cap in desktop MAIN view (full-width column causes overflow;
+  //            TWIN/VRSN/GRID columns are narrow enough to self-constrain).
+  const capLandscape = !s.portraitMode && !isTouch && s.activeStrips.length === 1;
+
+  // THE HEIGHT A MAIN CARD GETS HERE, WITH NO MAIN CARD ON SCREEN (5 Nov, Roman:
+  // NEEDS alone in iPhone portrait came up short). A lone NEEDS/NOTES column
+  // used to reuse the height it had the LAST time a picture column stood next
+  // to it — which was landscape, where the card is short; and on a first tap
+  // there was nothing remembered at all. The main card in portrait is capped to
+  // `target` (× the per-device multiplier below), so a lone column is given a
+  // body that makes its card exactly that tall. The memory stays for the other
+  // cases (iPad landscape, desktop), where nothing is capped.
+  const isPhoneW = Math.min(window.innerWidth, window.innerHeight) <= 430;
+  const phMult = (s.portraitMode && isTouch && _isIOS)
+    ? (_isPWA ? (isPhoneW ? 1.03 : 1.06) : (isPhoneW ? 1.28 : 1.12)) : 1;
+  // For a LANDSCAPE project (the usual one) nothing is capped on a phone: the
+  // main card is as tall as its width makes it. So the hidden main column is
+  // shown for one layout — invisible, out of the flow, at the lone column's
+  // width — and the canvas bottom of its first card is read off, exactly as
+  // the paired branch reads it off a visible one. (First attempt, #699, used
+  // the portrait cap for every project and changed nothing for Roman's
+  // landscape storyboard — `portraitMode` is the PROJECT's shape.)
+  let _hiddenCanvasBottom: number | null | undefined;   // measured once per call
+  const hiddenMainCanvasBottom = (width: number): number | undefined => {
+    if (_hiddenCanvasBottom !== undefined) return _hiddenCanvasBottom ?? undefined;
+    _hiddenCanvasBottom = null;
+    const mc = document.getElementById('mainCol');
+    const first = mc?.querySelector('.frame-card') as HTMLElement | null;
+    const wrap = first?.querySelector('.canvas-wrap') as HTMLElement | null;
+    if (!mc || !first || !wrap || mc.style.display !== 'none') return undefined;
+    const was = mc.getAttribute('style') || '';
+    mc.style.cssText = `${was};display:block;position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:${Math.round(width)}px;`;
+    void mc.offsetHeight;
+    const cr = first.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect();
+    _hiddenCanvasBottom = wr.bottom - cr.top;
+    mc.setAttribute('style', was);
+    return _hiddenCanvasBottom;
+  };
+  const loneBodyHeight = (card: HTMLElement, body: HTMLElement): number | undefined => {
+    const cr = card.getBoundingClientRect();
+    const br = body.getBoundingClientRect();
+    const topOverhead = br.top - cr.top;
+    if (s.portraitMode) {
+      const overhead = topOverhead + (cr.bottom - br.bottom);
+      return Math.max(50, Math.floor(target * phMult) - overhead);
+    }
+    const col = card.closest('.strip-col') as HTMLElement | null;
+    const canvasBottom = hiddenMainCanvasBottom(col?.getBoundingClientRect().width || cr.width);
+    if (canvasBottom === undefined) return undefined;
+    return Math.max(50, canvasBottom - topOverhead);
+  };
+
+  if (s.portraitMode || capLandscape) {
+    allCards.forEach((card) => {
+      const wrap = card.querySelector('.canvas-wrap') as HTMLElement;
+      if (!wrap) return;
+      // Hide canvas so card height = pure overhead (label + buttons + padding)
+      wrap.style.display = 'none';
+      void (card as HTMLElement).offsetHeight;
+      const overhead = card.getBoundingClientRect().height;
+      wrap.style.display = '';
+      const avail = Math.max(80, target - overhead);
+      if (s.portraitMode && isTouch) {
+        // Portrait TOUCH on iOS — per-device size tuning.
+        // "avail" = viewport minus toolbars minus card overhead × 90%.
+        // Multipliers tuned by user testing on real devices:
+        const isPhone = Math.min(window.innerWidth, window.innerHeight) <= 430;
+        let ph = avail;
+        if (_isIOS) {
+          if (_isPWA) {
+            ph = Math.floor(avail * (isPhone ? 1.03 : 1.06));  // PWA iPhone +3%, iPad +6%
+          } else {
+            ph = Math.floor(avail * (isPhone ? 1.28 : 1.12));  // Safari iPhone +28%, iPad +12%
+          }
+        }
+        // iPHONE SIDEWAYS: THE SAME PICTURE HEIGHT AS 3x2 (Roman, 11 Nov). 3x2
+        // gives an upright picture half the screen height; "what is left" here
+        // came out about 17 % lower, and the star column ran into the arrows.
+        // Upright holding and the iPad keep the hand-tuned sums above.
+        const sideways = isPhone && window.innerWidth > window.innerHeight;
+        // IN THE APP, UPRIGHT, THE WHOLE CARD FITS THE SCREEN (19 Nov, Roman's iPhone,
+        // a fitting: "now that we allowed for the glass look on the iphone, the space
+        // is shorter for the frame card … make the card fit the screen, so the card is
+        // not cut off at the bottom" — the second row of buttons was half out of sight).
+        // The sums above were tuned by hand for Safari, whose bars come and go. The app
+        // has no such bars, so it can be measured: from where the first card starts to
+        // the bottom of the screen, less what the card needs around its picture, less
+        // a little room above the home bar. Only ever SMALLER than the tuned height.
+        // (the iPad too — Roman: "same for ipad" — upright and lying; only the phone held
+        // sideways keeps its own rule, half the screen)
+        if (!sideways && _inTheApp()) {
+          const first = (card.parentElement?.querySelector('.frame-card') ?? card) as HTMLElement;
+          const firstTop = first.getBoundingClientRect().top + window.scrollY;
+          const room = Math.floor(window.innerHeight - firstTop - overhead - (_safeBottom() * 0.6 + 6));
+          if (room >= 200 && room < ph) {
+            if (_fitSaid !== room) { _fitSaid = room; trace(`card: fitted to the screen in the app — picture ${room} px high (was ${ph}); screen ${window.innerHeight}, card starts at ${Math.round(firstTop)}, around the picture ${Math.round(overhead)}, home bar ${Math.round(_safeBottom())}`); }
+            ph = room;
+          }
+        }
+        wrap.style.setProperty('--ph', sideways ? '50vh' : ph + 'px');
+        wrap.style.maxWidth = '';
+        wrap.style.maxHeight = '';
+      } else if (s.portraitMode) {
+        // Portrait DESKTOP: height-first (fit card on screen)
+        wrap.style.setProperty('--ph', avail + 'px');
+        wrap.style.maxWidth = '';
+        wrap.style.maxHeight = '';
+      } else {
+        // Landscape desktop MAIN: cap width (derived from height × aspect ratio)
+        // so that aspect-ratio naturally produces the right height.
+        const ar = wrap.style.aspectRatio || '16 / 9';
+        const parts = ar.split('/').map(Number);
+        const aspect = (parts[0] || 16) / (parts[1] || 9);
+        wrap.style.maxWidth = Math.floor(avail * aspect) + 'px';
+        wrap.style.margin = '0 auto';
+        wrap.style.maxHeight = '';
+      }
+    });
+  } else {
+    // Multi-strip landscape: clear any stale caps from a previous single-strip view
+    allCards.forEach((card) => {
+      const wrap = card.querySelector('.canvas-wrap') as HTMLElement;
+      if (wrap) { wrap.style.maxHeight = ''; wrap.style.maxWidth = ''; }
+    });
+  }
+
+  // STEP 2b: Pre-cap needs-body height to match canvas bottom BEFORE height sync.
+  // Without this, unconstrained needs content drives the max row height.
+  void document.body.offsetHeight; // force layout after canvas cap
+  _tCaps = performance.now();
+  if (s.needsStripVisible) {
+    const needsEl = document.getElementById('needsScroll');
+    if (needsEl) {
+      const needsCards = needsEl.querySelectorAll('.needs-card');
+      // Find a reference strip that has canvas-wraps
+      let refCards: NodeListOf<Element> | null = null;
+      for (const { strip, scrollId } of stripScrollIds) {
+        if (!s.activeStrips.includes(strip as any)) continue;
+        const el = document.getElementById(scrollId);
+        if (!el) continue;
+        const cards = el.querySelectorAll('.frame-card');
+        if (cards.length && cards[0].querySelector('.canvas-wrap')) {
+          refCards = cards;
+          break;
+        }
+      }
+      if (refCards) {
+        const count = Math.min(needsCards.length, refCards.length);
+        // MEASURED FIRST, ALL OF THEM — THEN SET, ALL OF THEM (see the top).
+        const mainCardsForPills = document.getElementById('mainScroll')?.querySelectorAll('.frame-card');
+        const toSet: { needsCard: HTMLElement; needsBody: HTMLElement; targetHeight: number; needsPill: HTMLElement | null; pillH: number | null }[] = [];
+        for (let i = 0; i < count; i++) {
+          const refCard = refCards[i] as HTMLElement;
+          const needsCard = needsCards[i] as HTMLElement;
+          const wrap = refCard.querySelector('.canvas-wrap') as HTMLElement;
+          const needsBody = needsCard.querySelector('.needs-body') as HTMLElement;
+          if (!wrap || !needsBody) continue;
+
+          // Canvas bottom offset from card top
+          const cardRect = refCard.getBoundingClientRect();
+          const wrapRect = wrap.getBoundingClientRect();
+          const canvasBottomFromCardTop = wrapRect.bottom - cardRect.top;
+
+          // Needs card top overhead (header + tabs)
+          const needsCardRect = needsCard.getBoundingClientRect();
+          const needsBodyRect = needsBody.getBoundingClientRect();
+          const topOverhead = needsBodyRect.top - needsCardRect.top;
+          const targetHeight = Math.max(50, canvasBottomFromCardTop - topOverhead);
+
+          // Match needs-setup-pill height to the MAIN strip's setup-tag pill.
+          const needsPill = needsCard.querySelector('.needs-setup-pill') as HTMLElement | null;
+          let pillH: number | null = null;
+          if (needsPill) {
+            const mainCard = mainCardsForPills?.[i] as HTMLElement | undefined;
+            const mainPill = mainCard?.querySelector('.setup-tag') as HTMLElement | null;
+            if (mainPill) pillH = mainPill.getBoundingClientRect().height;
+          }
+          toSet.push({ needsCard, needsBody, targetHeight, needsPill, pillH });
+        }
+        for (const { needsCard, needsBody, targetHeight, needsPill, pillH } of toSet) {
+          // Set needs-body height so its bottom edge aligns with canvas bottom.
+          // Store on card so renderNeedsCard can re-apply after re-render.
+          needsBody.style.flex = 'none';
+          needsBody.style.height = targetHeight + 'px';
+          needsCard.dataset.needsBodyH = String(Math.round(targetHeight));
+          const nfid = parseInt(needsCard.dataset.needsFid || '', 10);
+          if (!isNaN(nfid)) _needsBodyH[nfid] = Math.round(targetHeight);
+          if (needsPill && pillH !== null) {
+            needsPill.style.height = pillH + 'px';
+            needsCard.dataset.needsPillH = String(pillH);
+          }
+        }
+      } else {
+        // No picture column on screen — reuse the height this card had the last
+        // time one was, so a lone NEEDS column keeps its proportions.
+        const toSet: { needsCard: HTMLElement; needsBody: HTMLElement; h: number }[] = [];
+        needsCards.forEach((c) => {
+          const needsCard = c as HTMLElement;
+          const nfid2 = parseInt(needsCard.dataset.needsFid || '', 10);
+          const needsBody = needsCard.querySelector('.needs-body') as HTMLElement | null;
+          if (!needsBody) return;
+          const lone = loneBodyHeight(needsCard, needsBody);
+          const h = lone ?? (isNaN(nfid2) ? undefined : _needsBodyH[nfid2]);
+          if (!h) return;
+          toSet.push({ needsCard, needsBody, h });
+        });
+        for (const { needsCard, needsBody, h } of toSet) {
+          needsBody.style.flex = 'none';
+          needsBody.style.height = h + 'px';
+          needsCard.dataset.needsBodyH = String(h);
+        }
+      }
+    }
+  }
+
+  _tNeeds = performance.now();
+  // STEP 2c: Pre-cap notes-body height to match canvas bottom (mirrors STEP 2b for needs).
+  if (s.notesStripVisible) {
+    const notesEl = document.getElementById('notesScroll');
+    if (notesEl) {
+      const notesCards = notesEl.querySelectorAll('.notes-card');
+      let refCards: NodeListOf<Element> | null = null;
+      for (const { strip, scrollId } of stripScrollIds) {
+        if (!s.activeStrips.includes(strip as any)) continue;
+        const el = document.getElementById(scrollId);
+        if (!el) continue;
+        const cards = el.querySelectorAll('.frame-card');
+        if (cards.length && cards[0].querySelector('.canvas-wrap')) {
+          refCards = cards;
+          break;
+        }
+      }
+      if (refCards) {
+        const count = Math.min(notesCards.length, refCards.length);
+        const toSet: { notesCard: HTMLElement; notesBody: HTMLElement; targetHeight: number }[] = [];
+        for (let i = 0; i < count; i++) {
+          const refCard = refCards[i] as HTMLElement;
+          const notesCard = notesCards[i] as HTMLElement;
+          const wrap = refCard.querySelector('.canvas-wrap') as HTMLElement;
+          const notesBody = notesCard.querySelector('.notes-body') as HTMLElement;
+          if (!wrap || !notesBody) continue;
+          const cardRect = refCard.getBoundingClientRect();
+          const wrapRect = wrap.getBoundingClientRect();
+          const canvasBottomFromCardTop = wrapRect.bottom - cardRect.top;
+          const notesCardRect = notesCard.getBoundingClientRect();
+          const notesBodyRect = notesBody.getBoundingClientRect();
+          const topOverhead = notesBodyRect.top - notesCardRect.top;
+          toSet.push({ notesCard, notesBody, targetHeight: Math.max(50, canvasBottomFromCardTop - topOverhead) });
+        }
+        for (const { notesCard, notesBody, targetHeight } of toSet) {
+          notesBody.style.flex = 'none';
+          notesBody.style.height = targetHeight + 'px';
+          notesCard.dataset.notesBodyH = String(Math.round(targetHeight));
+          const nfid = parseInt(notesCard.dataset.notesFid || '', 10);
+          if (!isNaN(nfid)) _notesBodyH[nfid] = Math.round(targetHeight);
+        }
+      } else {
+        // No picture column on screen — fall back to the height this card had
+        // the last time one was, so a lone NOTES column keeps its proportions.
+        const toSet: { notesCard: HTMLElement; notesBody: HTMLElement; h: number }[] = [];
+        notesCards.forEach((c) => {
+          const notesCard = c as HTMLElement;
+          const nfid = parseInt(notesCard.dataset.notesFid || '', 10);
+          const notesBody = notesCard.querySelector('.notes-body') as HTMLElement | null;
+          if (!notesBody) return;
+          const lone = loneBodyHeight(notesCard, notesBody);
+          const h = lone ?? (isNaN(nfid) ? undefined : _notesBodyH[nfid]);
+          if (!h) return;
+          toSet.push({ notesCard, notesBody, h });
+        });
+        for (const { notesCard, notesBody, h } of toSet) {
+          notesBody.style.flex = 'none';
+          notesBody.style.height = h + 'px';
+          notesCard.dataset.notesBodyH = String(h);
+        }
+      }
+    }
+  }
+
+  _tNotes = performance.now();
+  // STEP 3: Force layout, then sync card heights across all active strip columns
+  // (every row measured first, then every row set)
+  void document.body.offsetHeight;
+  if (activeCardArrays.length > 1) {
+    const rowCount = Math.max(...activeCardArrays.map((a) => a.length));
+    const tallest: number[] = [];
+    for (let i = 0; i < rowCount; i++) {
+      let max = 0;
+      for (const cards of activeCardArrays) {
+        if (i < cards.length) {
+          max = Math.max(max, Math.ceil(cards[i].getBoundingClientRect().height));
+        }
+      }
+      tallest.push(max);
+    }
+    for (let i = 0; i < rowCount; i++) {
+      const max = tallest[i];
+      for (const cards of activeCardArrays) {
+        if (i < cards.length) {
+          (cards[i] as HTMLElement).style.height = max + 'px';
+          (cards[i] as HTMLElement).style.minHeight = max + 'px';
+        }
+      }
+    }
+  }
+  _tRows = performance.now();
+
+  const centres: { card: Element; center: number }[] = [];
+  allCards.forEach((card) => {
+    const wrap = card.querySelector('.canvas-wrap');
+    if (!wrap) return;
+    const parent = wrap.parentElement;
+    if (!parent) return;
+    const pRect = parent.getBoundingClientRect();
+    const wRect = wrap.getBoundingClientRect();
+    centres.push({ card, center: wRect.top + wRect.height / 2 - pRect.top });
+  });
+  centres.forEach(({ card, center }) => {
+    (card as HTMLElement).style.setProperty('--connector-top', Math.round(center * 100) / 100 + 'px');
+    card.querySelectorAll('img').forEach((img) => {
+      if (!(img as HTMLImageElement).complete && !(img as HTMLImageElement).dataset.syncBound) {
+        (img as HTMLImageElement).dataset.syncBound = '1';
+        img.addEventListener('load', scheduleSyncHeights, { once: true });
+        img.addEventListener('error', scheduleSyncHeights, { once: true });
+      }
+    });
+  });
+
+  // iPhone: truncate labels after layout sync
+  _truncatePhoneLabels();
+
+  // Undo any scroll clamp caused by the reflows above.
+  if (window.scrollY !== _scrollY) window.scrollTo(0, _scrollY);
+  // HOW LONG IT TOOK, SAID (11 Dec) — only when it is felt.
+  const _end = performance.now();
+  if (_end - _t0 > 50) {
+    const r = (a: number, b: number) => Math.round(b - a);
+    trace(`heights: ${allCards.length} cards made level in ${r(_t0, _end)} ms (NEEDS ${s.needsStripVisible ? 'on' : 'off'}, NOTES ${s.notesStripVisible ? 'on' : 'off'}, ${activeCardArrays.length} column(s)) — picture room ${r(_t0, _tCaps)} · needs ${r(_tCaps, _tNeeds)} · notes ${r(_tNeeds, _tNotes)} · rows ${r(_tNotes, _tRows)} · the rest ${r(_tRows, _end)}`);
+  }
+}
+
+
+/** THE OLD WAY, UNTOUCHED — only for the comparison in test 99. */
+export function syncCardHeightsTheOldWay(): void {
   // This function forces synchronous layout several times. If the page is
   // momentarily shorter than the current scroll offset, iOS clamps the scroll
   // and never restores it — the user gets thrown back to the first frame.

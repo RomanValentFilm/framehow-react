@@ -20,7 +20,7 @@ import { getVisibleFrames, createGroup, enterGroup, reorderFrameInGroup, saveGro
 import { newFrameId } from './ids';
 import { ensureStripVersions, getStripVersions, setFrameStripLabel, setStripActiveTab, stripScrollId, moveStripVersion } from './helpers';
 import { openFullscreen, closeFullscreen } from './fullscreen';
-import { setViewMode, navigateStrip } from './view';
+import { setViewMode, navigateStrip, syncCardHeights, syncCardHeightsTheOldWay } from './view';
 import { openSortEditView, closeSortMode, openOrderView, addNewOrder, toggleSortDropdown, addStoryFlowBreak, renameBreak, deleteSortOrder } from './sortOrder';
 import { toggleScribbleMode, attachScribbleOverlays } from './scribble';
 import { trace } from './syncTrace';
@@ -213,6 +213,8 @@ export interface TestDoor {
   /** Press NEEDS / NOTES in the view bar if that column is not showing. */
   showNeeds(): void;
   showNotes(): void;
+  /** The rows made level the old way and the new way: the same to the letter? and how long each took. */
+  heightsOldVsNew(): { cards: number; same: boolean; firstDifference: string | null; oldMs: number; newMs: number; needs: boolean; notes: boolean; strips: string };
   /** The needs, as defined: every category, its columns and their items, with ids. */
   needsLayout(): Array<{ id: string; name: string; tables: Array<{ id: string; name: string; type: string; items: Array<{ id: string; name: string }> }> }>;
   /** Press a category tab on a shot's needs card. */
@@ -1301,6 +1303,56 @@ export function installTestDoor(): void {
       const btn = document.getElementById('needsStripBtn');
       if (!btn) throw new Error('no NEEDS button on the page');
       btn.click();
+    },
+    // THE ROWS MADE LEVEL: THE OLD WAY AND THE NEW WAY, HELD AGAINST EACH OTHER
+    // (11 Dec). Everything either of them sets on the page is written down after
+    // the old way, after the new way, and after the old way again — the three
+    // must be the same, to the letter. And how long each took.
+    heightsOldVsNew() {
+      const written = (): string[] => {
+        const out: string[] = [];
+        const cols = ['mainScroll', 'versionsScroll', 'floorScroll', 'refsScroll', 'needsScroll', 'notesScroll'];
+        for (const col of cols) {
+          document.querySelectorAll(`#${col} .frame-card, #${col} .needs-card, #${col} .notes-card`).forEach((c, i) => {
+            const card = c as HTMLElement;
+            const wrap = card.querySelector('.canvas-wrap') as HTMLElement | null;
+            const nb = card.querySelector('.needs-body') as HTMLElement | null;
+            const tb = card.querySelector('.notes-body') as HTMLElement | null;
+            const pill = card.querySelector('.needs-setup-pill') as HTMLElement | null;
+            const label = card.querySelector('.frame-label-tag') as HTMLElement | null;
+            out.push([
+              `${col} ${i}`,
+              `card h ${card.style.height} min ${card.style.minHeight} line ${card.style.getPropertyValue('--connector-top')}`,
+              `kept needs ${card.dataset.needsBodyH ?? '-'} notes ${card.dataset.notesBodyH ?? '-'} pill ${card.dataset.needsPillH ?? '-'}`,
+              wrap ? `picture room ${wrap.style.getPropertyValue('--ph')} maxw ${wrap.style.maxWidth} maxh ${wrap.style.maxHeight} margin ${wrap.style.margin}` : 'no picture',
+              nb ? `needs body ${nb.style.height} ${nb.style.flex}` : '',
+              tb ? `notes body ${tb.style.height} ${tb.style.flex}` : '',
+              pill ? `pill ${pill.style.height}` : '',
+              label ? `label "${label.textContent}"` : '',
+              `on the page ${Math.round(card.getBoundingClientRect().height * 100) / 100} high`,
+            ].join(' | '));
+          });
+        }
+        return out;
+      };
+      const timed = (fn: () => void): number => { const t = performance.now(); fn(); return Math.round(performance.now() - t); };
+      syncCardHeightsTheOldWay();
+      const oldMs = timed(syncCardHeightsTheOldWay);
+      const a = written();
+      const newMs = timed(syncCardHeights);
+      const b = written();
+      syncCardHeightsTheOldWay();
+      const c = written();
+      let firstDifference: string | null = null;
+      for (let i = 0; i < Math.max(a.length, b.length, c.length); i++) {
+        if (a[i] !== b[i]) { firstDifference = `old:  ${a[i]}\nnew:  ${b[i]}`; break; }
+        if (b[i] !== c[i]) { firstDifference = `new:        ${b[i]}\nold again:  ${c[i]}`; break; }
+      }
+      // (the new way is left standing: it is what the app uses)
+      syncCardHeights();
+      return { cards: a.length, same: firstDifference === null, firstDifference, oldMs, newMs,
+        needs: useStore.getState().needsStripVisible, notes: useStore.getState().notesStripVisible,
+        strips: useStore.getState().activeStrips.join('+') };
     },
     showNotes() {
       if (useStore.getState().notesStripVisible) return;
