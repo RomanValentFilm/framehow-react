@@ -86,6 +86,23 @@ function canScrollInside(from: EventTarget | null, box: HTMLElement, dy: number)
 // the same fault was cured before (exports.ts, lockPageScroll): while a box is
 // open the page is pinned in place and CANNOT scroll, whatever reaches it. It
 // is let go, at the same place, when the last box closes.
+// …AND WHILE A MENU IS OPEN (11 Dec, Roman's iPhone, 3x2 with SORT BY open: "you
+// can still scroll the page behind… when you scroll fast it keeps scrolling and
+// when you touch the menu in the same moment it moves the page behind instead").
+// A menu does not cover the page, so a finger beside it reached the page, and a
+// page set gliding takes the next touch for itself. Now a finger beside an open
+// menu moves nothing (so the page can never start gliding), and the menu
+// scrolls under the finger. The page is NOT pinned as behind the boxes: picking
+// an order draws a new view, and letting a pinned page go would scroll that new
+// view to where the old one was.
+function openMenu(): HTMLElement | null {
+  const sort = document.getElementById('sortDropdown');
+  if (sort && sort.style.display !== 'none' && sort.childElementCount > 0) return sort;
+  const main = document.getElementById('mainMenu');
+  if (main && main.classList.contains('open')) return main;
+  return null;
+}
+
 let _held = false;
 function holdOrLetGo(): void {
   const open = !!openBox();
@@ -118,6 +135,17 @@ export function wireModalScrollGuard(): void {
     toldThisTouch = false;
   }, { passive: true, capture: true });
   document.addEventListener('touchmove', (e) => {
+    // a finger BESIDE an open menu moves nothing
+    const menu = openMenu();
+    if (menu && e.target instanceof Node && !menu.contains(e.target)
+        && !(e.target instanceof Element && e.target.closest('#sortByBtn,#mainMenuBtn'))) {
+      if (e.cancelable) e.preventDefault();
+      if (!toldThisTouch) {
+        toldThisTouch = true;
+        void import('./syncTrace').then(({ trace }) => trace(`page behind held: a finger moved beside the open menu (${menu.id}), nothing moved`));
+      }
+      return;
+    }
     const box = boxUnderTheFinger(e.target);
     if (!box || e.touches.length !== 1) return;
     if (!box.contains(e.target as Node)) return;               // something above the box (a notice): its own business
@@ -136,6 +164,8 @@ export function wireModalScrollGuard(): void {
     }
   }, { passive: false, capture: true });
   document.addEventListener('wheel', (e) => {
+    const menu = openMenu();
+    if (menu && e.target instanceof Node && !menu.contains(e.target)) { if (e.cancelable) e.preventDefault(); return; }
     const box = boxUnderTheFinger(e.target);
     if (!box || !box.contains(e.target as Node) || e.ctrlKey) return;
     if (!canScrollInside(e.target, box, e.deltaY) && e.cancelable) e.preventDefault();

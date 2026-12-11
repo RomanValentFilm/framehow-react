@@ -952,8 +952,11 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.405 · #957 (next)
+## v5.0.406 · #958 (next)
 What is in it so far (files only):
+- NOTHING SCROLLS BEHIND SORT BY (OR THE MENU) (Roman, 11 Dec, iPhone 3x2: the page behind SORT BY scrolled, kept gliding, and took the next touch meant for the menu). A menu does not cover the page, so a finger beside it reached the page. Now a finger beside an open SORT BY or Menu moves nothing — the page can never start gliding — and the menu scrolls under the finger; a tap beside it still closes it. Page not pinned (picking an order draws a new view). Log "page behind held: a finger moved beside the open menu (…)". modalScrollGuard.ts. Test 98, third test.
+
+## v5.0.405 · #957 — LIVE, run 932 (11 Dec 20:38), 27 tests green
 - A MENU LONGER THAN THE SCREEN SCROLLS ITSELF; NOTHING SCROLLS BEHIND ANY BOX OR MENU (Roman, 11 Dec). The Menu and the two camera menus (also on the framing screen) get a height limit and scroll inside; the guard now also covers every box/sheet/notice by name (…Modal, …Overlay, …Sheet), the important note, the new-project box and the menus. SETUPS left out on purpose: the storyboard behind it scrolls. The rule written in CLAUDE.md and at the top of modalScrollGuard.ts. Test 98, second test (Menu + SETUPS).
 
 ## v5.0.404 · #956 — LIVE, run 931 (11 Dec 18:51), 25 tests green

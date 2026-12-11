@@ -1,3 +1,7 @@
+STATE 11 Dec 20:55: files v5.0.406 · #958 BUILT: nothing scrolls behind SORT BY / the Menu (finger beside the menu held; Menu checked by test 98 second test too). tsc 0, bench all good, test 98 third test. LIVE = DEV = v5.0.405. Next run number 933.
+
+STATE 11 Dec 20:40: LIVE = DEV = v5.0.405 · #957 (run 932 "Dev AND LIVE are up", 27/27: menus scroll themselves, nothing scrolls behind any box or menu, SETUPS scrolls). Files v5.0.406 · #958. Next run number 933. WAITING: Roman on the iPhone (Menu sideways, SETUPS, draw view). Then App Store Connect.
+
 STATE 11 Dec 18:55: LIVE = DEV = v5.0.404 · #956 (run 931 "Dev AND LIVE are up", 25/25: nothing scrolls behind a layer). Files v5.0.405 · #957. Next run number 932. BUILT: every menu longer than the screen scrolls itself; guard covers every box/menu; SETUPS left out (page scrolls); rule in CLAUDE.md; test 98 second test. tsc 0, bench all good.
 
 STATE 11 Dec: files v5.0.404 · #956 = "nothing scrolls behind a layer" (Roman, draw view on iPhone scrolled the 3x2 behind). Built, tsc 0, bench all good, test 98. LIVE = DEV = v5.0.403 (full run 930 green). Next run number 931.

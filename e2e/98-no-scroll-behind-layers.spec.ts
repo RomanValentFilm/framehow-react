@@ -86,7 +86,11 @@ test('nothing scrolls behind the Menu, which scrolls itself; with SETUPS open th
   expect(menu.overflowY, 'THE MENU CANNOT SCROLL ITSELF').toBe('auto');
   expect(menu.maxHeight, 'THE MENU HAS NO LIMIT: IT CAN RUN PAST THE SCREEN').not.toBe('none');
   expect(await fingerUp(d, '#mainMenu'), 'A FINGER ON THE MENU STILL SCROLLS THE PAGE BEHIND').toBe(true);
+  // …and BESIDE it (Roman: "same with main menu… let not scroll a page when menu is open")
+  expect(await fingerUp(d, '#mainScroll'), 'A FINGER BESIDE THE OPEN MENU STILL SCROLLS THE PAGE').toBe(true);
+  await d.waitForLog('page behind held: a finger moved beside the open menu (mainMenu)', 5_000);
   await d.page.evaluate(() => document.getElementById('mainMenu')!.classList.remove('open'));
+  expect(await fingerUp(d, '#mainScroll'), 'MENU CLOSED: THE PAGE NO LONGER SCROLLS').toBe(false);
 
   say('SETUPS open: the storyboard behind it still scrolls');
   await d.page.locator('#setupsBtn').click();
@@ -94,5 +98,36 @@ test('nothing scrolls behind the Menu, which scrolls itself; with SETUPS open th
   expect(await d.page.evaluate(() => document.body.classList.contains('setup-lock')), 'SETUPS is open').toBe(true);
   expect(await fingerUp(d, '#mainScroll'), 'WITH SETUPS OPEN THE PAGE NO LONGER SCROLLS').toBe(false);
   expect(await fingerUp(d, '#setupBar'), 'A FINGER ON THE SETUP BAR IS HELD — SETUPS IS NOT A LAYER').toBe(false);
+  await d.close();
+});
+
+// SORT BY OPEN IN 3x2 (Roman, same evening, iPhone: "in 3x2 you open sort by and
+// can still scroll the page behind… when you scroll fast it keeps scrolling and
+// when you touch the menu in the same moment it moves the page behind instead").
+test('nothing scrolls behind SORT BY in 3x2: a finger beside the menu moves nothing; closed, the page scrolls again', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const d = await Device.open(browser, 'phone', token, false, { phone: { width: 844, height: 390 } });
+  await d.newProject('Sort by in 3x2', 12);
+  await d.settle();
+  if (await d.page.locator('#projectListModal').isVisible()) {
+    await d.page.locator('#projectListClose').click(); await d.page.waitForTimeout(300);
+  }
+  await d.setView('grid3x2');
+  await d.page.waitForTimeout(600);
+  const card = '.frame-card';
+  expect(await fingerUp(d, card), 'before SORT BY the page scrolls').toBe(false);
+
+  say('SORT BY open: a finger on the page beside it is held');
+  await d.page.tap('#sortByBtn');
+  await d.page.waitForTimeout(300);
+  expect(await d.page.locator('#sortDropdown').isVisible(), 'the SORT BY menu is open').toBe(true);
+  expect(await fingerUp(d, card), 'A FINGER BESIDE THE SORT BY MENU STILL SCROLLS THE PAGE').toBe(true);
+  await d.waitForLog('page behind held: a finger moved beside the open menu (sortDropdown)', 5_000);
+
+  say('SORT BY closed: the page scrolls again');
+  await d.page.tap('#sortByBtn');
+  await d.page.waitForTimeout(300);
+  expect(await d.page.locator('#sortDropdown').isVisible(), 'the SORT BY menu is closed').toBe(false);
+  expect(await fingerUp(d, card), 'AFTER SORT BY CLOSED THE PAGE NO LONGER SCROLLS').toBe(false);
   await d.close();
 });
