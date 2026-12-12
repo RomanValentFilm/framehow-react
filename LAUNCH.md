@@ -1,3 +1,9 @@
+STATE 12 Dec: FULL RUN 937 GREEN — 225 passed, 0 failed, 7 skipped (6 parked fixme + the speed measure, skipped by design), 1.5 h, on the files v5.0.408 · #960 (scroll guards, fast row heights, "red button" text). LIVE = DEV = v5.0.407. Next: v5.0.408 live without tests (run 938) → App Store Connect.
+
+STATE 11 Dec 22:45: files v5.0.408 · #960: the max-strips notice says "a strip's red button" (Roman's words). NOT deployed — it goes with the full run 937, then live. LIVE = DEV = v5.0.407.
+
+STATE 11 Dec 22:35: LIVE = DEV = v5.0.407 · #959 (run 936 "Dev AND LIVE are up", 6/6; 19 old-vs-new comparisons the same to the letter). ROMAN ON THE iPHONE: NEEDS/NOTES fast — "bingo! works!". Files v5.0.408 · #960. Next run number 937 = FULL RUN (owed: scroll guards + heights since run 930). Then App Store Connect. LATER, with the new "heights:" log line: the picture-room step of upright projects; one call per tap instead of three; remove syncCardHeightsTheOldWay; notes/needs sized by a shape rule (Roman's idea).
+
 STATE 11 Dec 22:25: run 935 RED on the TEST only (phone part expected NOTES on; the phone refused a third column) — nothing deployed. THE PROOF IS IN IT: 14 comparisons old vs new, all "the same to the letter"; 135 shots + versions + NEEDS + NOTES: old 1476 ms → new 61 ms (Mac); NEEDS only 729 → 39; NOTES only 372 → 20; iPad 128 → 16; upright project 122 → 62 (its picture-room step untouched). Phone part made tolerant. Next run number 936.
 
 STATE 11 Dec 22:15: files v5.0.407 · #959 BUILT: syncCardHeights measures all rows first, then sets (the real cause of the slow NEEDS/NOTES: 1410 ms per pass in Roman's log, 2–3 passes per tap; the rebuild itself 0.07 s). Old way kept for test 99 (old vs new, to the letter). tsc 0, bench all good. NOT run yet. LIVE = DEV = v5.0.406. Next run number 935. Plan: dev first (NOT live) → Roman's iPhone log line "heights: …" → full run → live.

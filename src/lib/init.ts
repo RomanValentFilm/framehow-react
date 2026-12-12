@@ -696,7 +696,7 @@ export function initFramehow(): void {
   function showMaxStripsOverlay(maxN: number) {
     const om = document.getElementById('maxStripsMsg')!;
     const txt = document.getElementById('maxStripsMsgText');
-    if (txt) txt.innerHTML = `You can fit maximum ${maxN} STRIPS VIEW<br>on this device's screen.<br><br>Please toggle-off a strip's button<br>to select another one.`;
+    if (txt) txt.innerHTML = `You can fit maximum ${maxN} STRIPS VIEW<br>on this device's screen.<br><br>Please toggle-off a strip's red button<br>to select another one.`;
     om.classList.add('show');
     const dismiss = (e?: Event) => { if (e) { e.stopPropagation(); e.preventDefault(); } om.classList.remove('show'); };
     om.addEventListener('click', dismiss, { once: true });

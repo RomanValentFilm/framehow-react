@@ -46,7 +46,7 @@ export function Overlays() {
           You can fit maximum 2 STRIPS VIEW<br />
           on this device's screen.<br />
           <br />
-          Please toggle-off a strip's button<br />
+          Please toggle-off a strip's red button<br />
           to select another one.
         </span>
       </div>
