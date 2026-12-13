@@ -1637,6 +1637,9 @@ function _applyTransform(container: HTMLElement): void {
     container.style.transformOrigin = '0 0';
     container.style.transform = `translate(${_zoomTx}px, ${_zoomTy}px) scale(${_zoomScale})`;
   }
+  // (13 Dec) the scribble surface lies over what is on screen — a pinch or a
+  // pan moves what is on screen without any scroll, so it is told here.
+  (window as unknown as { __fh_scribbleFollow?: () => void }).__fh_scribbleFollow?.();
 }
 
 function _clampTranslation(): void {

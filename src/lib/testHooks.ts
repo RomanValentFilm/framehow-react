@@ -521,6 +521,13 @@ export interface TestDoor {
 
   /** How many scribble strokes a frame holds. */
   scribbleCount(frameIndex: number): number;
+  /** The scribble surface as it lies now (13 Dec): how many points it has, where on
+   *  the 3x2 page it starts, how much of the page it covers, and the page's height. */
+  scribbleSurface(): { points: number; width: number; height: number; top: number; covers: number; page: number } | null;
+  /** Is there ink on the scribble surface at this place on a shot's card (0..1 across, 0..1 down)? */
+  scribbleInkAt(frameIndex: number, dx: number, dy: number): boolean;
+  /** One line with the pencil from a place on one card to a place on another. */
+  scribbleAcross(fromIndex: number, toIndex: number): void;
 
   /** A quick small mark — a tick, a short dash — made with a finger. Fast, and
    *  it never gets far from where it started, which is what the app measures. */
@@ -2172,6 +2179,47 @@ export function installTestDoor(): void {
       const f = useStore.getState().frames[frameIndex];
       if (!f) throw new Error(`no frame at ${frameIndex}`);
       return f.scribbles?.length ?? 0;
+    },
+
+    scribbleSurface() {
+      const cvs = document.querySelector('.scribble-page-canvas') as HTMLCanvasElement | null;
+      const page = document.querySelector('.grid3x2-container') as HTMLElement | null;
+      if (!cvs || !page) return null;
+      return { points: cvs.width * cvs.height, width: cvs.width, height: cvs.height,
+        top: parseFloat(cvs.style.top || '0') || 0, covers: parseFloat(cvs.style.height || '0') || 0, page: page.scrollHeight };
+    },
+    scribbleInkAt(frameIndex, dx, dy) {
+      const f = useStore.getState().frames[frameIndex];
+      if (!f) throw new Error(`no frame at ${frameIndex}`);
+      const card = document.querySelector(`.grid3x2-card-wrap[data-g3fid="${f.id}"]`) as HTMLElement | null;
+      const cvs = document.querySelector('.scribble-page-canvas') as HTMLCanvasElement | null;
+      if (!card || !cvs) throw new Error('no card or no scribble surface on the page');
+      const r = card.getBoundingClientRect();
+      const c = cvs.getBoundingClientRect();
+      if (c.width <= 0 || c.height <= 0) return false;
+      const x = Math.round(((r.left + r.width * dx) - c.left) / c.width * cvs.width);
+      const y = Math.round(((r.top + r.height * dy) - c.top) / c.height * cvs.height);
+      const box = 8;
+      if (x < -box || y < -box || x > cvs.width + box || y > cvs.height + box) return false;   // the surface does not lie there
+      const ctx = cvs.getContext('2d');
+      if (!ctx) return false;
+      const x0 = Math.max(0, x - box), y0 = Math.max(0, y - box);
+      const w = Math.max(1, Math.min(cvs.width, x + box) - x0), h = Math.max(1, Math.min(cvs.height, y + box) - y0);
+      const px = ctx.getImageData(x0, y0, w, h).data;
+      for (let i = 3; i < px.length; i += 4) if (px[i] !== 0) return true;
+      return false;
+    },
+    scribbleAcross(fromIndex, toIndex) {
+      const a = scribbleAim(fromIndex);
+      const b = scribbleAim(toIndex);
+      const cvs = a.cvs;
+      const A = a.at(0.6, 0.5), B = b.at(0.4, 0.5);
+      const mid = (t: number) => ({ ...A, clientX: (A.clientX as number) + ((B.clientX as number) - (A.clientX as number)) * t,
+        clientY: (A.clientY as number) + ((B.clientY as number) - (A.clientY as number)) * t });
+      cvs.dispatchEvent(new PointerEvent('pointerdown', A));
+      for (const t of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) cvs.dispatchEvent(new PointerEvent('pointermove', mid(t)));
+      cvs.dispatchEvent(new PointerEvent('pointermove', B));
+      cvs.dispatchEvent(new PointerEvent('pointerup', B));
     },
 
     async push() { await flushSyncNow(); },

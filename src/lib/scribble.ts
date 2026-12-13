@@ -444,39 +444,108 @@ function penIsDown(down: boolean): void {
   if (!down) noteStrokeEnded();
 }
 
+// THE SURFACE IS AS BIG AS WHAT IS ON SCREEN, AND GOES WITH THE PAGE (13 Dec).
+//
+// Roman, a project of 136 shots: the pencil in 3x2 "almost frozen" on the
+// desktop; on the iPad no line at all, and none of the scribbles that are
+// there. The surface was ONE canvas as large as the whole 3x2 page — every row
+// of the project — times the screen's density: about 70 million points on his
+// iPad, where a canvas over 16.7 million draws nothing, and about 100 million
+// on the desktop, where every bit of a line is painted on that.
+//
+// His rule, as agreed: EACH SHOT KEEPS ITS OWN SCRIBBLES — it always did; a line
+// is cut per shot when the pen lifts — AND THE SCREEN PAINTS WHAT IS ON SCREEN.
+// The surface now covers the part of the page that is on screen and half a
+// screen above and below, and is put there again as the page moves. A line
+// from shot 6 into shot 7, or into the row below, is drawn while both are on
+// screen, as before. Pens, colours, widths, the cut per shot, undo, redo and
+// the eraser are untouched: only WHERE the surface lies and how much it covers.
+//
+// Everything here still works in the page's own measure (px of the 3x2 page,
+// before any pinch-zoom): onPage() is the one place that turns that into the
+// surface's points.
+let _winTop = 0;                    // where on the page the surface starts
+let _winH = 0;                      // how much of the page it covers
+let _dens = 1;                      // surface points per px of the page
+const SURFACE_MAX_POINTS = 12_000_000;   // well under what an iPad can draw on (16.7 million)
+/** A line still under the pen is drawn again after the surface was moved. */
+let _liveLine: (() => void) | null = null;
+let _followWired = false;
+let _followAsked = false;
 let _surfaceSaid = '';
+
+function onPage(ctx: CanvasRenderingContext2D): void {
+  ctx.setTransform(_dens, 0, 0, _dens, 0, -_winTop * _dens);
+}
+
+/** The part of the page that is on screen, in the page's own px. */
+function seenPart(container: HTMLElement, pageH: number): { top: number; bottom: number; screen: number } {
+  const cr = container.getBoundingClientRect();
+  const scale = getZoomState().scale || 1;
+  const screen = window.innerHeight / scale;
+  const top = Math.min(Math.max(0, (0 - cr.top) / scale), pageH);
+  const bottom = Math.min(Math.max(top, (window.innerHeight - cr.top) / scale), pageH);
+  return { top, bottom, screen };
+}
+
+/** Lay the surface over what is on screen (and half a screen around it). */
+function placeSurface(cvs: HTMLCanvasElement, container: HTMLElement): void {
+  const w = container.scrollWidth;
+  const h = container.scrollHeight;
+  const seen = seenPart(container, h);
+  const around = Math.max(150, seen.screen * 0.5);
+  const top = Math.max(0, Math.floor(seen.top - around));
+  const bottom = Math.min(h, Math.ceil(Math.max(seen.bottom, seen.top + seen.screen) + around));
+  const height = Math.max(1, bottom - top);
+  let dens = screenDensity();
+  if (w * dens * height * dens > SURFACE_MAX_POINTS) dens = Math.sqrt(SURFACE_MAX_POINTS / (w * height));
+  const pw = Math.max(1, Math.round(w * dens));
+  const ph = Math.max(1, Math.round(height * dens));
+  if (cvs.width !== pw) cvs.width = pw;
+  if (cvs.height !== ph) cvs.height = ph;
+  cvs.style.width = w + 'px';
+  cvs.style.height = height + 'px';
+  cvs.style.left = '0px';
+  cvs.style.top = top + 'px';
+  _winTop = top; _winH = height; _dens = dens;
+  const said = `${pw}×${ph}`;
+  if (_surfaceSaid !== said) {
+    _surfaceSaid = said;
+    trace(`scribble: the surface is ${pw}×${ph} points = ${((pw * ph) / 1e6).toFixed(1)} million, over ${Math.round(height)} of the page's ${Math.round(h)} px (what is on screen and half a screen around it; density ${dens.toFixed(2)})`);
+  }
+}
+
+/** The page moved (scroll, turn, zoom): is what is on screen still under the surface? */
+function followThePage(): void {
+  _followAsked = false;
+  const cvs = document.querySelector('.scribble-page-canvas') as HTMLCanvasElement | null;
+  const container = document.querySelector('.grid3x2-container') as HTMLElement | null;
+  if (!cvs || !container || !cvs.isConnected) return;
+  const h = container.scrollHeight;
+  const seen = seenPart(container, h);
+  const edge = 40;
+  const shortAbove = _winTop > 0 && seen.top < _winTop + edge;
+  const shortBelow = _winTop + _winH < h && seen.bottom > _winTop + _winH - edge;
+  const otherPage = Math.abs(parseFloat(cvs.style.width || '0') - container.scrollWidth) > 1 || _winTop + _winH > h + 1;
+  if (!shortAbove && !shortBelow && !otherPage) return;
+  placeSurface(cvs, container);
+  renderAllScribbles(cvs);
+  _liveLine?.();
+}
+function askToFollow(): void {
+  if (_followAsked) return;
+  _followAsked = true;
+  requestAnimationFrame(followThePage);
+}
+
 export function attachScribbleOverlays(): void {
   const container = document.querySelector('.grid3x2-container') as HTMLElement;
   if (!container) return;
 
   container.querySelector('.scribble-page-canvas')?.remove();
 
-  const dpr = screenDensity();
-  const w = container.scrollWidth;
-  const h = container.scrollHeight;
-
   const cvs = document.createElement('canvas');
   cvs.className = 'scribble-page-canvas';
-  cvs.width = Math.round(w * dpr);
-  cvs.height = Math.round(h * dpr);
-  cvs.style.width = w + 'px';
-  cvs.style.height = h + 'px';
-  // HOW BIG THE SCRIBBLE SURFACE IS, SAID (13 Dec, Roman, project of 136 shots:
-  // the pencil in 3x2 "almost frozen" on the desktop, and on the iPad no line
-  // and none of the scribbles that are there). It is ONE surface as large as
-  // the whole 3x2 page — every row of the project — times the screen's density.
-  // An iPad draws nothing at all on a surface over 16.7 million points, and a
-  // computer gets slow long before its own limit. A log line only, once per
-  // size; the cure (a surface the size of the screen, moved with the page) is
-  // separate work.
-  {
-    const mp = (cvs.width * cvs.height) / 1e6;
-    const said = `${cvs.width}×${cvs.height}`;
-    if (_surfaceSaid !== said) {
-      _surfaceSaid = said;
-      trace(`scribble: the surface is ${cvs.width}×${cvs.height} points = ${mp.toFixed(1)} million (page ${Math.round(w)}×${Math.round(h)} px, density ${dpr.toFixed(2)})${mp > 16.7 ? ' — OVER what an iPad or iPhone can draw on (16.7 million): nothing shows there' : mp > 40 ? ' — very large: drawing on it is slow' : ''}`);
-    }
-  }
 
   container.style.position = 'relative';
   const active = state().scribbleMode;
@@ -484,11 +553,18 @@ export function attachScribbleOverlays(): void {
   cvs.style.opacity = active ? '1' : '0';
 
   container.appendChild(cvs);
-
-  const ctx = cvs.getContext('2d')!;
-  ctx.scale(dpr, dpr);
+  placeSurface(cvs, container);
 
   renderAllScribbles(cvs);
+
+  // The surface goes with the page: any scroll (the window's or a column's),
+  // a turn, a window made larger. Wired once; it looks the surface up itself.
+  if (!_followWired) {
+    _followWired = true;
+    document.addEventListener('scroll', askToFollow, { capture: true, passive: true });
+    window.addEventListener('resize', askToFollow, { passive: true });
+    (window as unknown as { __fh_scribbleFollow?: () => void }).__fh_scribbleFollow = askToFollow;   // a pinch or a pan (overview.ts)
+  }
 
   // Wire drawing (not on iPhone)
   if (Math.min(window.innerWidth, window.innerHeight) > 430) {
@@ -499,16 +575,18 @@ export function attachScribbleOverlays(): void {
 // ─── Render ──────────────────────────────────────────────────────────
 
 function renderAllScribbles(cvs: HTMLCanvasElement): void {
-  const dpr = screenDensity();
   const ctx = cvs.getContext('2d')!;
   ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cvs.width / dpr, cvs.height / dpr);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  onPage(ctx);
 
   const zones = getCardZones();
   const frames = state().frames;
 
   for (const zone of zones) {
+    // (only the shots the surface lies over — the others are not on it)
+    if (zone.top + zone.height < _winTop - 30 || zone.top > _winTop + _winH + 30) continue;
     const f = frames.find((fr) => fr.id === zone.fid);
     if (!f?.scribbles?.length) continue;
 
@@ -717,10 +795,9 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
   /** Flush accumulated raw points as progressive render */
   function flushAccumulated(): void {
     if (raw.length < 2) return;
-    const dpr = screenDensity();
     const ctx = cvs.getContext('2d')!;
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    onPage(ctx);
     if (eraserOn) {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.strokeStyle = 'rgba(0,0,0,1)';
@@ -738,6 +815,10 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
     ctx.stroke();
     ctx.restore();
   }
+
+  // A line still under the pen when the surface is moved (the page scrolled
+  // under it) is painted again from its points — the surface was wiped.
+  _liveLine = () => { if (drawing && committed && cvs.isConnected) flushAccumulated(); };
 
   // ─── Pointer events (drawing) ───────────────────────────────────
 
@@ -782,10 +863,9 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
     if (!committed) return;
 
     // Progressive render (last segment only)
-    const dpr = screenDensity();
     const ctx = cvs.getContext('2d')!;
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    onPage(ctx);
     if (eraserOn) {
       ctx.globalCompositeOperation = 'destination-out';
       ctx.strokeStyle = 'rgba(0,0,0,1)';
