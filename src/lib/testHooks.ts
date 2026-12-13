@@ -336,6 +336,11 @@ export interface TestDoor {
   /** WRITE on the main card ('main') or TEXT on a strip card's version — the
    *  app's own text box, filled and OK'd. */
   writeOnCard(index: number, strip: 'main' | StripType, versionIndex: number, text: string): Promise<void>;
+  /** COPY on a version's card, and PASTE on a shot's own card (answering the "override?" question with yes) — 13 Dec. */
+  copyVersion(index: number, strip: StripType, versionIndex: number): void;
+  pasteOnMain(index: number): Promise<void>;
+  /** The size of the picture on a shot's own card, or null. */
+  mainPictureSize(index: number): Promise<{ w: number; h: number } | null>;
   /** Open the WRITE box and leave it open (17 Oct: a fetch may land while it
    *  is). finishWriteBox types and presses OK. textOnCard reads what the card
    *  carries now. */
@@ -1708,6 +1713,30 @@ export function installTestDoor(): void {
       await new Promise((r) => setTimeout(r, 100));
     },
 
+    copyVersion(index, strip, versionIndex) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      ensureStripVersions(f.id, strip);
+      setStripActiveTab(f.id, strip, versionIndex);
+      handleAction('copy', f.id, stripCardOf(f.id, index, strip), false, strip);
+    },
+    async pasteOnMain(index) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      handleMainAction('paste', f.id, mainCardOf(f.id, index));
+      await new Promise((r) => setTimeout(r, 150));
+      const box = document.getElementById('confirmModal');
+      if (box && !box.classList.contains('hidden')) (document.getElementById('confirmYes') as HTMLElement | null)?.click();
+      await new Promise((r) => setTimeout(r, 150));
+    },
+    async mainPictureSize(index) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      if (!f.src) return null;
+      const img = new Image();
+      await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('picture did not load')); img.src = f.src; });
+      return { w: img.naturalWidth, h: img.naturalHeight };
+    },
     async pictureSize(index, strip, versionIndex) {
       const f = useStore.getState().frames[index];
       if (!f) throw new Error(`no frame at ${index}`);

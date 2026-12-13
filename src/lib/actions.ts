@@ -41,7 +41,7 @@ import { recordTombstone } from './accountFlow';
 import { openFullscreen } from './fullscreen';
 import { openLoadPicturesSheet } from './loadPictures';
 import { markAppScroll, showBarsNow } from './view';
-import { flushSyncNow, markSomethingToSend, getCurrentProject, saveLocalNow } from './currentProject';
+import { flushSyncNow, markSomethingToSend, getCurrentProject, saveLocalNow, markFrameDirty } from './currentProject';
 import { stampChangedContent } from './changeStamps';
 import { addFrameToSortOrders, removeFrameFromSortOrders } from './sortOrder';
 import { nextFrameLabel } from './frameLabel';
@@ -339,9 +339,21 @@ export function handleMainAction(action: string, fid: number, div: HTMLElement):
     }
     const doPaste = () => {
       snapshotFrame(fid, 'main');
+      // A PASTE ONTO A SHOT'S OWN CARD GOES UP (13 Dec, Roman's iPhone: a picture
+      // copied from a version and pasted onto shot 7 — "it didn't sync"). The
+      // card showed the pasted picture, but it kept the server's name of the OLD
+      // picture (r2Key). A picture that has such a name is never sent — the name
+      // is sent — and the shot did not even count as changed. So the other
+      // device kept the old picture, and this one would have shown it again at
+      // the next start. The paste onto a VERSION has always let the old name go
+      // (below, "Clear so sync uploads the pasted image"); this one did not.
+      const hadServerPicture = !!f.r2Key;
       f.src = s.stripClipboard!.bgImage || '';
+      f.r2Key = undefined;
       f.strokes = JSON.parse(JSON.stringify(s.stripClipboard!.strokes || []));
       f.drawMode = f.strokes.length > 0;
+      if (f.serverFrameId) markFrameDirty(f.serverFrameId);
+      trace(`paste: onto shot ${state().frames.findIndex((x) => x.id === fid) + 1}'s own card — ${f.src ? 'a picture' : 'no picture'}, ${f.strokes.length} line(s)${hadServerPicture ? ' · the old picture\'s place on the server is let go, the pasted one goes up' : ''}`);
       renderMainFrame(div, fid);
       const vdiv = document.querySelector(`.frame-card[data-vfid="${fid}"]`) as HTMLElement | null;
       if (vdiv) renderVersionFrame(vdiv, fid);
