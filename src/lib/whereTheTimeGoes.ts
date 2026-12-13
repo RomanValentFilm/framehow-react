@@ -18,7 +18,7 @@
 //
 // Nothing is done differently by this file. It can go when the wait is gone.
 
-import { trace, setTraceHook } from './syncTrace';
+import { trace, setTraceHook, setLineWatch } from './syncTrace';
 
 type Span = [name: string, from: number, to: number];
 const _marks: Span[] = [];
@@ -27,15 +27,48 @@ let _watching = false;
 
 /** Work of the app's own, to be named if the page stops during it (20 ms and up). */
 export function markWork(name: string, from: number, to: number = performance.now()): void {
-  if (!_watching || to - from < 20) return;
+  if (to - from < 20) return;
   _marks.push([name, from, to]);
   if (_marks.length > 80) _marks.shift();
+}
+
+// …AND AT ANY TIME, NOT ONLY AFTER A REDRAW (13 Dec, Roman: drawing on the
+// desktop "almost frozen, and then it does all the movements after your mouse").
+// A redraw was not even in his log. So the page is watched all the time: a beat
+// every 100 ms, and whenever one comes more than 400 ms late the log says how
+// long the page stood still, which marked work of the app fell into it, and
+// which log lines were written meanwhile. A log line only.
+const _allLines: [at: number, text: string][] = [];
+export function noteLineForTheWatch(msg: string): void {
+  _allLines.push([performance.now(), msg.trim().slice(0, 44)]);
+  if (_allLines.length > 60) _allLines.shift();
+}
+let _standingWatch = false;
+export function watchForStandingStill(): void {
+  if (_standingWatch) return;
+  _standingWatch = true;
+  setLineWatch(noteLineForTheWatch);
+  let last = performance.now();
+  window.setInterval(() => {
+    const now = performance.now();
+    const gap = now - last;
+    const a = last;
+    last = now;
+    if (gap < 400 || document.hidden) return;     // (a page in the background is slowed by the system — not a stop)
+    const named: string[] = [];
+    for (const [name, c, d] of _marks) {
+      const o = Math.max(0, Math.min(now, d) - Math.max(a, c));
+      if (o >= 20) named.push(`${name} ${Math.round(o)}`);
+    }
+    const written = _allLines.filter(([t, l]) => t >= a - 5 && t <= now + 5 && !l.startsWith('the page stood still')).map(([, l]) => `"${l}"`).slice(0, 5);
+    trace(`the page stood still for ${Math.round(gap)} ms${_watching ? ' (after a redraw)' : ''} — ${named.join(' · ') || 'none of the marked work'}${written.length ? ` — written meanwhile: ${written.join(', ')}` : ''}`);
+  }, 100);
 }
 
 export function watchAfterRedraw(why: string): void {
   if (_watching) return;
   _watching = true;
-  _marks.length = 0; _lines.length = 0;
+  _lines.length = 0;
   const began = performance.now();
   const stops: [number, number][] = [];
   const draws: Span[] = [];

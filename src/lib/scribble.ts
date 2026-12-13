@@ -444,6 +444,7 @@ function penIsDown(down: boolean): void {
   if (!down) noteStrokeEnded();
 }
 
+let _surfaceSaid = '';
 export function attachScribbleOverlays(): void {
   const container = document.querySelector('.grid3x2-container') as HTMLElement;
   if (!container) return;
@@ -460,6 +461,22 @@ export function attachScribbleOverlays(): void {
   cvs.height = Math.round(h * dpr);
   cvs.style.width = w + 'px';
   cvs.style.height = h + 'px';
+  // HOW BIG THE SCRIBBLE SURFACE IS, SAID (13 Dec, Roman, project of 136 shots:
+  // the pencil in 3x2 "almost frozen" on the desktop, and on the iPad no line
+  // and none of the scribbles that are there). It is ONE surface as large as
+  // the whole 3x2 page — every row of the project — times the screen's density.
+  // An iPad draws nothing at all on a surface over 16.7 million points, and a
+  // computer gets slow long before its own limit. A log line only, once per
+  // size; the cure (a surface the size of the screen, moved with the page) is
+  // separate work.
+  {
+    const mp = (cvs.width * cvs.height) / 1e6;
+    const said = `${cvs.width}×${cvs.height}`;
+    if (_surfaceSaid !== said) {
+      _surfaceSaid = said;
+      trace(`scribble: the surface is ${cvs.width}×${cvs.height} points = ${mp.toFixed(1)} million (page ${Math.round(w)}×${Math.round(h)} px, density ${dpr.toFixed(2)})${mp > 16.7 ? ' — OVER what an iPad or iPhone can draw on (16.7 million): nothing shows there' : mp > 40 ? ' — very large: drawing on it is slow' : ''}`);
+    }
+  }
 
   container.style.position = 'relative';
   const active = state().scribbleMode;
@@ -681,6 +698,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
   const container = cvs.parentElement!;
 
   /** Convert screen pointer position to NATURAL (unscaled) canvas coords. */
+  let _lineFrom = 0, _lineLast = 0, _lineWorst = 0;
   function pos(e: PointerEvent | Touch): { x: number; y: number } {
     const cr = container.getBoundingClientRect();
     const scale = getZoomState().scale;
@@ -734,6 +752,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
     raw = [pos(e)];
     drawing = true;
     penIsDown(true);
+    _lineFrom = _lineLast = performance.now(); _lineWorst = 0;
 
     if (e.pointerType === 'touch') {
       committed = false;
@@ -758,6 +777,7 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
 
     const p = pos(e);
     raw.push(p);
+    { const now = performance.now(); _lineWorst = Math.max(_lineWorst, now - _lineLast); _lineLast = now; }
 
     if (!committed) return;
 
@@ -790,6 +810,12 @@ function wirePageDrawing(cvs: HTMLCanvasElement): void {
     if (!drawing) return;
     if (commitTimer) { clearTimeout(commitTimer); commitTimer = null; }
     committed = true;
+    // (13 Dec) how the line went, said when it went badly — see drawing.ts lineClock
+    if (raw.length > 2 && _lineWorst > 150) {
+      const upAt = performance.now();
+      const n = raw.length, took = Math.round(_lineLast - _lineFrom), worst = Math.round(_lineWorst);
+      window.setTimeout(() => trace(`scribble: a line of ${n} points over ${took} ms — the longest wait between two points ${worst} ms; finishing the line took ${Math.round(performance.now() - upAt)} ms`), 0);
+    }
 
     // Movement alone decides (#361) — see the note by TAP_MAX_DISTANCE.
     const wasTap = dist < TAP_MAX_DISTANCE;

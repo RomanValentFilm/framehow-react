@@ -12,6 +12,7 @@
 // Kept for ONE project, and carried in the local snapshot so a restart does not
 // forget and start claiming everything changed just now.
 
+import { markWork } from './whereTheTimeGoes';
 import { useStore, blankNeeds, blankNote } from '../store/state';
 import type { Frame, Version, Stroke } from '../store/state';
 import { newVersionId } from './ids';
@@ -166,6 +167,7 @@ export function stampChangedContent(
     _projectId = projectId;
   }
 
+  const _stampFrom = performance.now();
   const s = useStore.getState();
   const now = Date.now();
   // The first look at a project is not a change. Everything is recorded as
@@ -247,6 +249,7 @@ export function stampChangedContent(
       });
     }
   });
+  markWork('noting what changed (every shot looked at)', _stampFrom);
 }
 
 /** When this device last changed that frame. Undefined = we do not know, and

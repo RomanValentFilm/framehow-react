@@ -1329,6 +1329,8 @@ export function initFramehow(): void {
   void import('./maxView').then(({ watchForPlainPictures }) => watchForPlainPictures());
   void import('./picts').then(({ wirePictsButton }) => wirePictsButton());
   void import('./modalScrollGuard').then(({ wireModalScrollGuard }) => wireModalScrollGuard());
+  // (13 Dec) the page watched for standing still — a log line, nothing else
+  void import('./whereTheTimeGoes').then(({ watchForStandingStill }) => watchForStandingStill());
   void import('./modals').then((m) => m.watchTheFingerForNotices());
   window.setTimeout(() => { void import('./accountFlow').then((m) => m.sayAppMemory('six seconds after the start')); }, 6_000);
   (window as unknown as { __fh_fill25?: (say: (word: string) => void) => void }).__fh_fill25 = (say) => { void import('./fill25').then(({ fill25 }) => fill25(say)); };

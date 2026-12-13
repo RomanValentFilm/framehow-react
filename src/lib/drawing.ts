@@ -11,6 +11,29 @@ import { trace } from './syncTrace';
 import { attachMaxButton } from './maxView';
 import { stampChangedContent } from './changeStamps';
 
+// HOW A LINE WENT, SAID WHEN IT WENT BADLY (13 Dec, Roman, SKETCH in 3x2 on the
+// desktop: "super slow… almost frozen, and then it does all the movements after
+// your mouse"; on the iPad no line at all). The logs of that hour hold no word
+// from the drawing itself. So each line now keeps count: how many points, over
+// how long, the longest wait between two points (the page was busy with
+// something else for that long), and how long finishing the line took. One log
+// line, only when a wait was over 150 ms or the finish over 100 ms. Nothing is
+// drawn differently.
+function lineClock(): { start(): void; point(): void; done(where: string, finishFrom: number): void } {
+  let n = 0, t0 = 0, last = 0, worst = 0, worstAt = 0;
+  return {
+    start() { n = 1; t0 = last = performance.now(); worst = 0; worstAt = 0; },
+    point() { const now = performance.now(); if (now - last > worst) { worst = now - last; worstAt = last - t0; } last = now; n++; },
+    done(where, finishFrom) {
+      const finish = performance.now() - finishFrom;
+      if (n > 1 && (worst > 150 || finish > 100)) {
+        trace(`drawing (${where}): a line of ${n} points over ${Math.round(last - t0)} ms — the longest wait between two points ${Math.round(worst)} ms (at +${Math.round(worstAt)}); finishing the line took ${Math.round(finish)} ms`);
+      }
+      n = 0;
+    },
+  };
+}
+
 export function _drawStrokeItem(tctx: CanvasRenderingContext2D, st: Stroke, cH: number): void {
   if (st.type === 'text') {
     const lineH = Math.round(cH / 10);
@@ -439,6 +462,7 @@ function alreadyListening(cvs: HTMLCanvasElement, which: string): boolean {
 
 export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
   if (alreadyListening(cvs, 'Main')) return;
+  const _clock = lineClock();
   let isDrawing = false,
     isErasing = false,
     cur: Stroke | null = null;
@@ -477,6 +501,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     isDrawing = true;
     useStore.setState({ drawingInProgress: true });
     cur = { color: s.penColor || COLORS[0], width: penWidth(cvs, s.drawWidth[fid]), points: [getPos(e)] };
+    _clock.start();
   }
   function move(e: MouseEvent | TouchEvent): void {
     // Eraser drag: erase any stroke the pointer passes over
@@ -487,6 +512,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     }
     if (!isDrawing || !cur) return;
     e.preventDefault();
+    _clock.point();
     const p = getPos(e);
     cur.points!.push(p);
     const ctx = cvs.getContext('2d')!;
@@ -504,6 +530,8 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function end(): void {
+    const _finishFrom = performance.now();
+    const _wasDrawing = isDrawing;
     const f = live();
     let strokeDone: Frame | null = null;
     if (isDrawing && cur && cur.points && cur.points.length > 1 && f) {
@@ -544,6 +572,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
     // The line was laid down in straight pieces under the pen; now it is
     // painted as it is kept — round (see tracePath).
     if (strokeDone) restoreMainCanvas(cvs, strokeDone);
+    if (_wasDrawing) _clock.done('the shot\'s own card', _finishFrom);
   }
   cvs.addEventListener('mousedown', start);
   cvs.addEventListener('mousemove', move);
@@ -556,6 +585,7 @@ export function setupMainDrawing(cvs: HTMLCanvasElement, fid: number): void {
 
 export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, strip: StripType = 'ver'): void {
   if (alreadyListening(cvs, 'Strip')) return;
+  const _clock = lineClock();
   let isDrawing = false,
     isErasing = false,
     cur: Stroke | null = null;
@@ -615,6 +645,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     isDrawing = true;
     useStore.setState({ drawingInProgress: true });
     cur = { color: s.penColor || COLORS[0], width: penWidth(cvs, s.drawWidth[fid]), points: [getPos(e)] };
+    _clock.start();
   }
   function move(e: MouseEvent | TouchEvent): void {
     // Eraser drag: erase any stroke the pointer passes over
@@ -625,6 +656,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     }
     if (!isDrawing || !cur) return;
     e.preventDefault();
+    _clock.point();
     const p = getPos(e);
     cur.points!.push(p);
     const ctx = cvs.getContext('2d')!;
@@ -642,6 +674,8 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function end(): void {
+    const _finishFrom = performance.now();
+    const _wasDrawing = isDrawing;
     const ver = live();
     let strokeDone: Version | null = null;
     if (isDrawing && cur && cur.points && cur.points.length > 1 && ver) {
@@ -681,6 +715,7 @@ export function setupDrawing(cvs: HTMLCanvasElement, fid: number, ai: number, st
     isErasing = false;
     cur = null;
     if (strokeDone) restoreCanvas(cvs, strokeDone);   // round, as it is kept
+    if (_wasDrawing) _clock.done(`a ${strip} card`, _finishFrom);
   }
   // THE CLOSE CAN RESCUE TOO (13 Oct): the swap may come after the last
   // stroke; the big view asks here before it tears the canvas down.
