@@ -7,6 +7,7 @@ import type { ViewMode, StripType } from '../store/state';
 import { hasVisibleVer, nextVisibleVer, ovCollapseExpanded, clearAllDrawActive, clearReorder, relabelVersions, saveOpenTextEdits, saveOpenTableEdits, _actionAnchorTimers, getStripVersions, getStripActiveTab, setStripActiveTab, getStripCrossCompare, setStripCrossCompare, relabelStripVersions, stripScrollId } from './helpers';
 import { fhTrack } from './tracking';
 import { trace } from './syncTrace';
+import { markWork } from './whereTheTimeGoes';
 import { resetGrid3x2Zoom } from './overview';
 import { cleanupScribble } from './scribble';
 
@@ -107,6 +108,13 @@ export function syncCardHeights(): void {
   // momentarily shorter than the current scroll offset, iOS clamps the scroll
   // and never restores it — the user gets thrown back to the first frame.
   // Remember where we were and put it back if the browser moved us.
+  // A RUN ASKED FOR DIRECTLY ANSWERS THE ONE THAT WAS WAITING FOR THE NEXT
+  // PICTURE (13 Dec, Roman's iPad: three runs per tap, 0.2 s each). A tap on a
+  // strip / NEEDS / NOTES runs this at the start of the next picture, and the
+  // redraw had asked for a run in that same picture — on the very same page,
+  // with the very same result. The waiting one is called off. (The run one
+  // picture later, for what settles late, stays.)
+  if (_syncRAF) { cancelAnimationFrame(_syncRAF); _syncRAF = null; }
   const _scrollY = window.scrollY;
   const s = state();
   const _t0 = performance.now();
@@ -512,6 +520,7 @@ export function syncCardHeights(): void {
   if (window.scrollY !== _scrollY) window.scrollTo(0, _scrollY);
   // HOW LONG IT TOOK, SAID (11 Dec) — only when it is felt.
   const _end = performance.now();
+  markWork('row heights', _t0, _end);
   if (_end - _t0 > 50) {
     const r = (a: number, b: number) => Math.round(b - a);
     trace(`heights: ${allCards.length} cards made level in ${r(_t0, _end)} ms (NEEDS ${s.needsStripVisible ? 'on' : 'off'}, NOTES ${s.notesStripVisible ? 'on' : 'off'}, ${activeCardArrays.length} column(s)) — picture room ${r(_t0, _tCaps)} · needs ${r(_tCaps, _tNeeds)} · notes ${r(_tNeeds, _tNotes)} · rows ${r(_tNotes, _tRows)} · the rest ${r(_tRows, _end)}`);
@@ -1110,7 +1119,9 @@ export function captureFrameAnchor(): { fid: string; rel: number } | null {
  */
 export function restoreFrameAnchor(a: { fid: string; rel: number } | null): void {
   if (!a) return;
+  const _from = performance.now();
   scrollAnchorToRel(a.fid, a.rel);
+  markWork('the page put back on its shot', _from);
 }
 
 

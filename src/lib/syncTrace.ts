@@ -20,7 +20,7 @@ import { APP_VERSION } from '../store/state';
  *  It is bumped BY HAND, which is why it sat at #309 through #310, #311, #312
  *  and #313 — telling the screen a version of events that was four changes out
  *  of date. Worth remembering the next time it is trusted in a log. */
-export const SYNC_BUILD_TAG = '#960';
+export const SYNC_BUILD_TAG = '#961';
 
 let box: HTMLElement | null = null;
 
@@ -329,7 +329,12 @@ try {
   }
 } catch { /* nothing kept */ }
 
+/** Somebody who wants to know of every line as it is written (whereTheTimeGoes). */
+let _traceHook: ((msg: string) => void) | null = null;
+export function setTraceHook(fn: ((msg: string) => void) | null): void { _traceHook = fn; }
+
 export function trace(msg: string): void {
+  try { _traceHook?.(msg); } catch { /* a listener never stops the log */ }
   const since = _landedAt ? Date.now() - _landedAt : -1;
   const text = `${new Date().toLocaleTimeString()}  ${msg}${since >= 0 && since < 4000 ? `  [+${since}]` : ''}`;
   _recorded.unshift(text);                       // newest first

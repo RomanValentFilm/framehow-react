@@ -952,8 +952,13 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.408 · #960 (next)
+## v5.0.409 · #961 (next)
 What is in it so far (files only):
+- iPAD, 135 SHOTS, UP TO FOUR COLUMNS: STILL 1–3 s ON SOME TAPS (Roman's iPad log, 13 Dec 21:13). Read in it: the row heights are fast now (130–230 ms a run, the new way) but run THREE times per tap; and after the app's own work the device sometimes needs 1.1–2.1 s for the first picture of the new page ("481 + 2191"), sometimes 0.1–0.3 s with the very same columns — NOT KNOWN why (not tied to the button, the columns or the pictures, as far as the log tells).
+  (1) DONE: a run of the row heights asked for directly answers the one that was waiting for the same picture (view.ts syncCardHeights calls the waiting one off) — two runs per tap instead of three, ~0.2 s on the iPad.
+  (2) LOG ONLY: whereTheTimeGoes.ts — for 2.5 s after a redraw every stop of the page over 120 ms is written with what it was: "the device drawing the page" (between a picture handed over and the device free again), the app's marked work (row heights, device save gathering / handing over, the page put back, the redraw), anything else as "not named", plus the log lines written meanwhile. Line: "after the redraw (…), 2.5 s watched — the page stopped: …". syncTrace.setTraceHook.
+
+## v5.0.408 · #960 — LIVE, run 938 (12 Dec 20:22), after FULL RUN 937 GREEN (225 passed, 0 failed, 7 skipped)
 - THE "MAXIMUM N STRIPS" NOTICE SAYS WHICH BUTTON (Roman, 11 Dec, his words): "Please toggle-off a strip's red button to select another one." (was "…a strip's button…"). Overlays.tsx + init.ts. All devices.
 
 ## v5.0.407 · #959 — LIVE, run 936 (11 Dec 22:05), 6 tests green; 19 comparisons old vs new, all the same to the letter. Roman on the iPhone: "bingo! works!"

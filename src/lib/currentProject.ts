@@ -45,6 +45,7 @@
 import { forgetArriving } from './lazyPictures';
 import { useStore } from '../store/state';
 import { trace } from './syncTrace';
+import { markWork } from './whereTheTimeGoes';
 import { clearSnapshot, saveSnapshot, lastSaveWasWhole, snapshotFromStore, savePending, clearPending, listPending, markPendingWarned, markPendingUploaded, sweepUploaded, isArchived, storageEstimate } from './persistence';
 import { isLoggedIn } from './session';
 import { stampChangedSettings, exportSettingStamps, settingsNeedPush } from './projectSettings';
@@ -1303,7 +1304,9 @@ async function runAutosave(): Promise<void> {
     // time would make every offline change look newest and win everything.
     stampChangedSettings(cp.projectId);
     stampChangedContent(cp.projectId);
+    const _gatherFrom = performance.now();
     const snap = snapshotFromStore(cp.projectId, cp.name);
+    markWork('device save: gathering the project', _gatherFrom);
     snap.localId = _localId;   // survives restarts, so the key stays the same
     // Which frames are still unconfirmed. Without this a pull after a restart
     // sees everything as clean and replaces local work with the cloud copy.
@@ -1341,7 +1344,10 @@ async function runAutosave(): Promise<void> {
       return;
     }
     const saveFrom = Date.now();
-    await saveSnapshot(snap);
+    const _handFrom = performance.now();
+    const _saving = saveSnapshot(snap);
+    markWork('device save: handing it to the storage', _handFrom);
+    await _saving;
     if (Date.now() - saveFrom > 150) trace(`  save on this device took ${Date.now() - saveFrom} ms`);
     _deviceSaveFailed = 0;
     // A SAVE THAT HAD TO BE WRITTEN WHOLE IS DONE AGAIN, the light way, without

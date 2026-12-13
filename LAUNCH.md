@@ -1,3 +1,7 @@
+STATE 13 Dec 21:45: files v5.0.409 · #961 BUILT: (1) row heights twice per tap instead of three times; (2) LOG ONLY "after the redraw … the page stopped" (whereTheTimeGoes.ts) to find the 1–2 s the iPad sometimes needs after a tap (cause NOT known; no guess). tsc 0, bench all good. LIVE = DEV = v5.0.408 (full run 937 green). Next run number 939. Roman is in his final 60-min test; wants the iPad fast before the submit.
+
+STATE 12 Dec 20:25: LIVE = DEV = v5.0.408 · #960 (run 938 "Dev AND LIVE are up") = what FULL RUN 937 tested, green. Files v5.0.409 · #961 (number only). Next run number 939. NEXT: App Store Connect — build 12, review-notes log line, age rating, demo project → Add for Review.
+
 STATE 12 Dec: FULL RUN 937 GREEN — 225 passed, 0 failed, 7 skipped (6 parked fixme + the speed measure, skipped by design), 1.5 h, on the files v5.0.408 · #960 (scroll guards, fast row heights, "red button" text). LIVE = DEV = v5.0.407. Next: v5.0.408 live without tests (run 938) → App Store Connect.
 
 STATE 11 Dec 22:45: files v5.0.408 · #960: the max-strips notice says "a strip's red button" (Roman's words). NOT deployed — it goes with the full run 937, then live. LIVE = DEV = v5.0.407.

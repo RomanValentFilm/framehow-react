@@ -34,6 +34,7 @@ import {
   setFrameStripLabel, canvasHintFor, talentHintHTML, scrollFrameIntoView, isNewlyAddedFrame, revealActiveVersionTab } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing } from './drawing';
 import { addCrossSwipe, addNavArrows, scheduleSyncHeights, showTheCloseButton } from './view';
+import { watchAfterRedraw, markWork } from './whereTheTimeGoes';
 import { showLabelEdit, showVerLabelEdit } from './modals';
 import { getVisibleFrames, updateGroupButtonState } from './groups';
 import { setupTagHTML, wireSetupClicks, stripTagHTML } from './setups';
@@ -83,6 +84,9 @@ export function renderAll(): void {
   } finally {
     const took = Math.round(performance.now() - began);
     if (took > 100) {
+      // (13 Dec: what the device does in the seconds after — a log line only)
+      watchAfterRedraw(`${state().frames.length} shots, view ${state().currentViewMode}`);
+      markWork('the redraw itself', began);
       trace(`redraw: ${state().frames.length} shots in ${took} ms   (${who.slice(0, 60)})`);
       // WHERE THE TIME GOES (9 Dec, Roman's iPad, 113 shots: a new frame and a
       // turn each take a quarter second). Measured, not guessed: the parts of
