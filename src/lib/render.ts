@@ -35,6 +35,7 @@ import {
 import { restoreCanvas, restoreMainCanvas, setupDrawing, setupMainDrawing } from './drawing';
 import { addCrossSwipe, addNavArrows, scheduleSyncHeights, showTheCloseButton } from './view';
 import { watchAfterRedraw, markWork } from './whereTheTimeGoes';
+import { watchSideScrollers } from './fewScrollers';
 import { showLabelEdit, showVerLabelEdit } from './modals';
 import { getVisibleFrames, updateGroupButtonState } from './groups';
 import { setupTagHTML, wireSetupClicks, stripTagHTML } from './setups';
@@ -365,6 +366,7 @@ function renderAllNow(): void {
   if (notesScrollEl && !beingTypedIn(notesScrollEl)) {
     notesScrollEl.replaceChildren(s.notesStripVisible ? notesFrag : document.createDocumentFragment());
   }
+  watchSideScrollers();
   partDone('cards put on the page');
   if (s.currentViewMode === 'overview') {
     const fn = (window as any).__fh_renderOverview;
