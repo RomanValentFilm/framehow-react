@@ -1588,8 +1588,16 @@ export function installTestDoor(): void {
     pressStar(index, strip, versionIndex) {
       const f = useStore.getState().frames[index];
       if (!f) throw new Error(`no frame at ${index}`);
-      const btn = document.querySelector(
+      const find = () => document.querySelector(
         `.star-btn[data-starfid="${f.id}"][data-starvi="${versionIndex}"][data-starstrip="${strip}"]`) as HTMLElement | null;
+      let btn = find();
+      if (!btn) {
+        // (13 Dec) the card may be showing another version: go to this one, as a tap on its tab does
+        ensureStripVersions(f.id, strip as StripType);
+        setStripActiveTab(f.id, strip as StripType, versionIndex);
+        (window as never as { __fh_renderAll?: () => void }).__fh_renderAll?.();
+        btn = find();
+      }
       if (!btn) throw new Error(`no star on shot ${index + 1} ${strip} version ${versionIndex + 1} on the page`);
       btn.click();
     },

@@ -6,7 +6,7 @@ import { state, useStore, SETUP_COLORS, bumpRenderTick } from '../store/state';
 import { uniqueId, newVersionId } from './ids';
 import { recordTombstone } from './accountFlow';
 import type { Setup, StripType } from '../store/state';
-import { getStripVersions, ensureStripVersions, stripTabPrefix, relabelStripVersions, reorderByStars, getStripActiveTab, setStripActiveTab } from './helpers';
+import { getStripVersions, ensureStripVersions, stripTabPrefix, relabelStripVersions, reorderByStars, getStripActiveTab, setStripActiveTab, followVersion } from './helpers';
 import { showToast, showConfirm } from './modals';
 import { flushSyncNow, getCurrentProject } from './currentProject';
 import { stampChangedContent } from './changeStamps';
@@ -928,8 +928,12 @@ function applyStripTag(fid: number, vi: number, strip: StripType): void {
   // THE CARD FOLLOWS THE PHOTO (#517, Roman by hand, 16 September). Tagged
   // versions go to the front, so the photo tagged on v3 is now v1 — and the
   // card stayed on slot 3, showing some other picture. It stays on the photo.
+  // …IN EVERY VIEW (13 Dec, Roman, 3x2 on the iPhone: "it moves to the front of
+  // the versions… but should the view not follow it? it stayed on some untagged
+  // version"). Only the strip's own pointer was moved; the main card and 3x2
+  // read the other one — the same gap the star had (followVersion, 12 Oct).
   const nowAt = getStripVersions(fid, strip).indexOf(ver);
-  if (nowAt >= 0) setStripActiveTab(fid, strip, nowAt);
+  if (nowAt >= 0) followVersion(fid, strip, nowAt);
   stampChangedContent(getCurrentProject().projectId);   // the honest "when", now — not the autosave's (#518)
 
   bumpRenderTick();

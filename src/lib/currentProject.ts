@@ -784,8 +784,10 @@ export async function flushSyncNow(askedByTheFetch = false): Promise<void> {
     hideOfflineBanner();
     emit();
   } catch (e: unknown) {
-    const err = e as { status?: number };
-    trace(`push FAILED status=${err?.status ?? '(no response)'}`);
+    const err = e as { status?: number; code?: string; message?: string };
+    // (13 Dec: WHAT the server said, not only the number — a 400 is the server
+    // refusing what was sent, and its answer names the place)
+    trace(`push FAILED status=${err?.status ?? '(no response)'}${err?.status === 400 ? ` — the server refused what was sent: ${String(err?.code ?? '?')} · ${String(err?.message ?? '').slice(0, 120)}` : ''}`);
     // No answer at all is the one honest sign of being off — the browser's own
     // opinion is often wrong. Start watching for the connection to come back
     // (#298), so the check happens the moment it does.
@@ -1139,6 +1141,7 @@ async function retryPendingSyncs(why: 'timer' | 'now' = 'timer'): Promise<void> 
       } else {
         _retryClock.failed();
         trace(`retry push FAILED status=${st ?? '(no response)'}`
+          + (st === 400 ? ` — the server refused what was sent: ${String(stCode ?? '?')} · ${String((e as { message?: string })?.message ?? '').slice(0, 120)}` : '')
           + ` · trying again in ${Math.round(_retryClock.waitNow() / 1000)}s`);
       }
     } finally {

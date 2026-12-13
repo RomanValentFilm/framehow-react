@@ -3669,7 +3669,8 @@ async function syncCurrentToServer(projectId: string): Promise<void> {
   // Track which local frames/versions got which server UUIDs so we can
   // persist them back to the store after a successful push.
   const frameIdUpdates: Array<{ localId: number; serverFrameId: string; serverMainVersionId: string }> = [];
-  const versionIdUpdates: Array<{ stripType: string; localFrameId: number; versionIdx: number; serverVersionId: string }> = [];
+  // (13 Dec: by NAME, never by place — see "A VERSION KEEPS ITS NAME" below)
+  const versionIdUpdates: Array<{ stripType: string; localFrameId: number; serverVersionId: string }> = [];
 
   // Build localToServerFrame for ALL frames (needed for group remapping in metadata).
   // Pre-assign server UUIDs for new frames so they're consistent.
@@ -3682,6 +3683,30 @@ async function syncCurrentToServer(projectId: string): Promise<void> {
       preAssignedMainVersionIds.set(f.id, mainVersionId);
     }
   });
+
+  // TWO VERSIONS WEARING ONE NAME ARE GIVEN A NAME EACH (13 Dec). What the fault
+  // above left behind on a device: the server refuses such a project whole, so
+  // nothing of it would ever go up again. The first one in the row keeps the
+  // name; the others get names of their own and go up as what the person sees.
+  // Nothing is dropped — a version too many on the server is not lost work.
+  {
+    const worn = new Set<string>();
+    for (const f of s.frames) { if (f.serverMainVersionId) worn.add(f.serverMainVersionId); }
+    let renamed = 0;
+    for (const f of s.frames) {
+      for (const stripType of ['ver', 'floor', 'refs']) {
+        for (const lv of s.stripVersions[stripType]?.[f.id] ?? []) {
+          if (!lv.serverVersionId) continue;
+          if (worn.has(lv.serverVersionId)) {
+            lv.serverVersionId = uuid(); renamed++;
+            dirtyLocalIds.add(f.id);   // its shot goes up with this push
+          }
+          worn.add(lv.serverVersionId);
+        }
+      }
+    }
+    if (renamed) trace(`  ${renamed} version(s) wore the name of another version — each has a name of its own now (the server refuses a name twice)`);
+  }
 
   // Now iterate only dirty frames for the payload
   s.frames.forEach((f, i) => {
@@ -3781,8 +3806,26 @@ async function syncCurrentToServer(projectId: string): Promise<void> {
       // star, a second version from the + button — it is work, and it goes.
       if (untouchedStrip(stripVersions)) return;
       stripVersions.forEach((lv, vi) => {
-        const vid = lv.serverVersionId || uuid();
-        versionIdUpdates.push({ stripType, localFrameId: f.id, versionIdx: vi, serverVersionId: vid });
+        // A VERSION KEEPS ITS NAME — IT IS WRITTEN ON THE VERSION ITSELF, THE
+        // MOMENT IT IS FIRST SENT (13 Dec, Roman's iPhone: four photos taken,
+        // one tagged to a setup while they were going up — then every save
+        // refused by the server with 400, and "working offline" on the screen).
+        //
+        // A version that had no name yet was given one HERE, for the payload
+        // only, and the name was written back after the push BY ITS PLACE IN THE
+        // ROW ("the third version gets this name"). A tag or a star moves a
+        // version to the front, and a tag puts copies in front on the other
+        // shots of its setup — while the push is in the air. The names then
+        // landed one place off: versions wore each other's names, and where a
+        // row had grown, two versions wore the SAME name — the server refuses
+        // that ("duplicate version_id"), every time, for good.
+        //
+        // The name is now put on the version before it is sent. Whatever moves
+        // meanwhile, the version and its name move together. (An origin has
+        // had its name from birth since #516; this is the same for the rest.)
+        if (!lv.serverVersionId) lv.serverVersionId = uuid();
+        const vid = lv.serverVersionId;
+        versionIdUpdates.push({ stripType, localFrameId: f.id, serverVersionId: vid });
         const fullType = prefix ? `${prefix}:${lv.type}` : lv.type;
         versions.push({
           id: vid, frame_id: frameId, label: lv.label || null, type: fullType,
@@ -4384,25 +4427,21 @@ async function syncCurrentToServer(projectId: string): Promise<void> {
 
     const updatedStripVersions = { ...prev.stripVersions };
     for (const vu of versionIdUpdates) {
+      // BY NAME, NEVER BY PLACE (13 Dec — see "A VERSION KEEPS ITS NAME"). The
+      // version carries its name since before the push; all that is left to
+      // write is where its picture now lies on the server. A version that is no
+      // longer there (deleted meanwhile) is simply not found.
+      const r2Info = uploadedR2Keys.get(vu.serverVersionId);
+      if (!r2Info) continue;
       const stripMap = updatedStripVersions[vu.stripType];
       if (!stripMap) continue;
       const vers = stripMap[vu.localFrameId];
-      if (!vers || !vers[vu.versionIdx]) continue;
-      const v = vers[vu.versionIdx];
-      if (v.serverVersionId === vu.serverVersionId) {
-        // Check r2Key only
-        const r2Info = uploadedR2Keys.get(vu.serverVersionId);
-        if (r2Info) {
-          const updatedVers = [...vers];
-          updatedVers[vu.versionIdx] = { ...v, r2Key: r2Info.r2Key };
-          updatedStripVersions[vu.stripType] = { ...stripMap, [vu.localFrameId]: updatedVers };
-        }
-      } else {
-        const updatedVers = [...vers];
-        const r2Info = uploadedR2Keys.get(vu.serverVersionId);
-        updatedVers[vu.versionIdx] = { ...v, serverVersionId: vu.serverVersionId, ...(r2Info ? { r2Key: r2Info.r2Key } : {}) };
-        updatedStripVersions[vu.stripType] = { ...stripMap, [vu.localFrameId]: updatedVers };
-      }
+      if (!vers) continue;
+      const at = vers.findIndex((v) => v.serverVersionId === vu.serverVersionId);
+      if (at < 0) continue;
+      const updatedVers = [...vers];
+      updatedVers[at] = { ...vers[at], r2Key: r2Info.r2Key };
+      updatedStripVersions[vu.stripType] = { ...stripMap, [vu.localFrameId]: updatedVers };
     }
 
     return {
@@ -8448,6 +8487,19 @@ async function tryPullFromCloud(force = false): Promise<void> {
       // frame kept because the delta did not mention it MATCHES the server —
       // marking it would push the whole project back up on every pull and undo
       // the saving entirely (#285) — unless it was changed here meanwhile.
+      // …AND A SHOT THAT WAS WAITING TO GO UP BEFORE THIS FETCH, WHICH THE ANSWER
+      // DID NOT MENTION, IS STILL WAITING (13 Dec, run 941, the same part 4: the
+      // iPad's copies on shots 1 and 2 never went up, and no "changed here" line
+      // was written — the comparison above found nothing, for a reason the log
+      // does not give). It needs no comparison: it was unsent when the fetch
+      // began ("local frames not yet on the server: 3") and the server said
+      // nothing about it, so nothing has changed that. Only shots that were
+      // already waiting — a clean shot is never sent because of this (#285).
+      const waitingBefore = [...dirtyIds].filter((id) => !!untouched?.has(id) && !changedHere.has(id) && (keepLocalIds?.has(id) ?? false));
+      if (waitingBefore.length > 0) {
+        trace(`  ${waitingBefore.length} shot(s) were waiting to go up before this fetch and the answer did not mention them — still to send (${waitingBefore.map((id) => `${id.slice(0, 6)}: ${_lastPushedFingerprints.has(id) ? 'its record said unchanged' : 'no record of it'}`).join(', ')})`);
+        for (const id of waitingBefore) changedHere.add(id);
+      }
       const stillToSend = [...(keepLocalIds ?? [])].filter((id) => !untouched?.has(id) || changedHere.has(id));
       if (changedHere.size > 0) trace(`  ${changedHere.size} kept shot(s) changed here since the last push — still to send`);
       // ...AND A SHOT WHOSE RECORD WENT TO THE SERVER'S COPY BUT WHICH STILL
