@@ -339,6 +339,9 @@ export interface TestDoor {
   /** COPY on a version's card, and PASTE on a shot's own card (answering the "override?" question with yes) — 13 Dec. */
   copyVersion(index: number, strip: StripType, versionIndex: number): void;
   pasteOnMain(index: number): Promise<void>;
+  /** PASTE on a shot's own card and leave the "override?" question open; then answer it. */
+  pressPasteOnMain(index: number): void;
+  answerOverride(yes: boolean): Promise<void>;
   /** The size of the picture on a shot's own card, or null. */
   mainPictureSize(index: number): Promise<{ w: number; h: number } | null>;
   /** Open the WRITE box and leave it open (17 Oct: a fetch may land while it
@@ -1723,11 +1726,35 @@ export function installTestDoor(): void {
     async pasteOnMain(index) {
       const f = useStore.getState().frames[index];
       if (!f) throw new Error(`no frame at ${index}`);
+      const had = !!f.src || (f.strokes?.length ?? 0) > 0;
       handleMainAction('paste', f.id, mainCardOf(f.id, index));
+      // (run 946: on a busy machine the "override?" question came later than the
+      // 150 ms this waited, was never answered, and the paste never happened —
+      // the test's fault. A card with something on it ALWAYS asks: wait for the
+      // question, answer it, and wait until it is gone.)
+      if (had) {
+        const box = () => document.getElementById('confirmModal');
+        const t0 = Date.now();
+        while ((!box() || box()!.classList.contains('hidden')) && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50));
+        if (!box() || box()!.classList.contains('hidden')) throw new Error('PASTE on a card with something on it did not ask whether to override');
+        (document.getElementById('confirmYes') as HTMLElement | null)?.click();
+        const t1 = Date.now();
+        while (box() && !box()!.classList.contains('hidden') && Date.now() - t1 < 5000) await new Promise((r) => setTimeout(r, 50));
+      }
       await new Promise((r) => setTimeout(r, 150));
-      const box = document.getElementById('confirmModal');
-      if (box && !box.classList.contains('hidden')) (document.getElementById('confirmYes') as HTMLElement | null)?.click();
-      await new Promise((r) => setTimeout(r, 150));
+    },
+    pressPasteOnMain(index) {
+      const f = useStore.getState().frames[index];
+      if (!f) throw new Error(`no frame at ${index}`);
+      handleMainAction('paste', f.id, mainCardOf(f.id, index));
+    },
+    async answerOverride(yes) {
+      const box = () => document.getElementById('confirmModal');
+      const t0 = Date.now();
+      while ((!box() || box()!.classList.contains('hidden')) && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50));
+      if (!box() || box()!.classList.contains('hidden')) throw new Error('the "override?" question is not on the screen');
+      (document.getElementById(yes ? 'confirmYes' : 'confirmNo') as HTMLElement | null)?.click();
+      await new Promise((r) => setTimeout(r, 200));
     },
     async mainPictureSize(index) {
       const f = useStore.getState().frames[index];

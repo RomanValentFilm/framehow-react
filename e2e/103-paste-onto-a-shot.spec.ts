@@ -37,6 +37,8 @@ function png(W: number, H: number, r: number, g: number, b: number): string {
 type Door = { __fh_test: {
   copyVersion(i: number, s: string, v: number): void;
   pasteOnMain(i: number): Promise<void>;
+  pressPasteOnMain(i: number): void;
+  answerOverride(yes: boolean): Promise<void>;
   mainPictureSize(i: number): Promise<{ w: number; h: number } | null>;
 } };
 
@@ -84,7 +86,7 @@ test('a paste onto a shot\'s own card goes up: the server, a restart and the oth
   say('COPY on the version, PASTE on the shot\'s own card');
   await d.page.evaluate(() => (window as never as Door).__fh_test.copyVersion(0, 'ver', 0));
   await d.page.evaluate(() => (window as never as Door).__fh_test.pasteOnMain(0));
-  expect((await mainSize(d))?.w, 'the card shows the pasted (64-wide) picture').toBe(64);
+  expect((await untilMainIs(d, 64, 8000))?.w, 'the card shows the pasted (64-wide) picture').toBe(64);
   await d.page.waitForTimeout(1500);
   await d.settle();
 
@@ -105,6 +107,71 @@ test('a paste onto a shot\'s own card goes up: the server, a restart and the oth
   await ipad.openProject(pid!);
   await ipad.settle();
   expect((await untilMainIs(ipad, 64))?.w, 'THE OTHER DEVICE SHOWS THE OLD PICTURE (or none)').toBe(64);
+
+  await ipad.close();
+  await d.close();
+});
+
+// …AND WHEN A FETCH LANDS WHILE THE QUESTION IS OPEN (14 December, full run 946:
+// this very test, red). "Override the original frame?" stands open as long as
+// the person takes; a fetch meanwhile rebuilds the shots, and the answer pasted
+// onto a shot that was no longer the project's — the log said "paste: … a
+// picture", the card kept the old one, nothing was left of the paste.
+test('a paste onto a shot: a fetch lands while the "override?" question is open — the paste still lands', async ({ browser }) => {
+  const { token } = await freshAccount();
+  const d = await Device.open(browser, 'desktop', token);
+  const pid = await d.newProject('Paste under a fetch', 2);
+  expect(pid).toBeTruthy();
+  await d.settle();
+  await d.page.evaluate(() => document.getElementById('projectListModal')?.classList.add('hidden'));
+  const ipad = await Device.open(browser, 'ipad', token, true);
+  await ipad.openProject(pid!);
+  await ipad.settle();
+
+  await d.uploadPicture(0, 'main', png(48, 32, 200, 40, 40));
+  await d.settle();
+  await d.uploadPicture(0, 'ver', png(64, 32, 40, 200, 40));
+  await d.settle();
+  let before: string | null = null;
+  for (let t = 0; t < 30 && !before; t++) { before = await mainPictureOnServer(token, pid!); if (!before) await d.page.waitForTimeout(1000); }
+  expect(before, 'the first picture reached the server').toBeTruthy();
+
+  say('COPY on the version, PASTE on the shot — the question is left open');
+  await d.page.evaluate(() => (window as never as Door).__fh_test.copyVersion(0, 'ver', 0));
+  await d.page.evaluate(() => (window as never as Door).__fh_test.pressPasteOnMain(0));
+  await d.page.waitForTimeout(300);
+
+  say('meanwhile the iPad renames THAT shot, and the desktop fetches it — the shot under the question is rebuilt');
+  await ipad.settle();                                   // (it has the two pictures first)
+  await ipad.renameFrame(0, 'FROM THE IPAD');
+  await ipad.push();                                     // (run 947: without this the name never left the iPad — the test's fault)
+  await ipad.settle();
+  // the desktop is not being touched, so it would not ask by itself: asked for here, until it has it
+  for (let t = 0; t < 20 && (await d.frameLabel(0)) !== 'FROM THE IPAD'; t++) {
+    await d.startPullWithoutWaiting();
+    await d.page.waitForTimeout(1500);
+  }
+  await d.page.waitForTimeout(800);
+  expect(await d.frameLabel(0), 'the fetch has landed under the open question').toBe('FROM THE IPAD');
+
+  say('now the answer: yes');
+  await d.page.evaluate(() => (window as never as Door).__fh_test.answerOverride(true));
+  expect((await untilMainIs(d, 64, 8000))?.w, 'THE PASTE WENT ONTO A SHOT THAT IS NO LONGER THE PROJECT\'S — the card kept the old picture').toBe(64);
+  expect(await d.frameLabel(0), 'the name the iPad gave is still there after the paste').toBe('FROM THE IPAD');
+  await d.page.waitForTimeout(1500);
+  await d.settle();
+  let after = await mainPictureOnServer(token, pid!);
+  for (let t = 0; t < 30 && after === before; t++) { await d.page.waitForTimeout(1000); after = await mainPictureOnServer(token, pid!); }
+  for (const l of (await d.log()).filter((x) => /paste|pull: remote/i.test(x)).slice(0, 8)) say(`   · ${l}`);
+  expect(after, 'the server still holds the old picture — the paste never went up').not.toBe(before);
+  // (run 948: an iPad nobody touches does not ask the server by itself — it is asked for here, as a tap would)
+  let onIpad = await mainSize(ipad).catch(() => null);
+  for (let t = 0; t < 25 && onIpad?.w !== 64; t++) {
+    await ipad.startPullWithoutWaiting();
+    await ipad.page.waitForTimeout(1500);
+    onIpad = await mainSize(ipad).catch(() => null);
+  }
+  expect(onIpad?.w, 'the iPad shows the pasted picture').toBe(64);
 
   await ipad.close();
   await d.close();

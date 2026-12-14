@@ -338,6 +338,17 @@ export function handleMainAction(action: string, fid: number, div: HTMLElement):
       return;
     }
     const doPaste = () => {
+      // THE SHOT AS IT IS NOW (14 Dec, full run 946, test 103). The question
+      // "override the original frame?" stands open for as long as the person
+      // takes — and a fetch landing meanwhile rebuilds the shots. The answer
+      // then pasted onto the shot object from BEFORE the fetch, which was no
+      // longer the one in the project: the log said "paste: … a picture", the
+      // card kept its old picture, and nothing of the paste was left. The same
+      // thing WRITE had on 17 Oct (above), cured the same way: look the shot
+      // up again when the answer comes, and what is on the clipboard too.
+      const lf = state().frames.find((x) => x.id === fid) ?? f;
+      if (lf !== f) trace('paste: the shot under the question was replaced while it was open — pasting onto the live one');
+      const clip = state().stripClipboard ?? s.stripClipboard!;
       snapshotFrame(fid, 'main');
       // A PASTE ONTO A SHOT'S OWN CARD GOES UP (13 Dec, Roman's iPhone: a picture
       // copied from a version and pasted onto shot 7 — "it didn't sync"). The
@@ -347,14 +358,18 @@ export function handleMainAction(action: string, fid: number, div: HTMLElement):
       // device kept the old picture, and this one would have shown it again at
       // the next start. The paste onto a VERSION has always let the old name go
       // (below, "Clear so sync uploads the pasted image"); this one did not.
-      const hadServerPicture = !!f.r2Key;
-      f.src = s.stripClipboard!.bgImage || '';
-      f.r2Key = undefined;
-      f.strokes = JSON.parse(JSON.stringify(s.stripClipboard!.strokes || []));
-      f.drawMode = f.strokes.length > 0;
-      if (f.serverFrameId) markFrameDirty(f.serverFrameId);
-      trace(`paste: onto shot ${state().frames.findIndex((x) => x.id === fid) + 1}'s own card — ${f.src ? 'a picture' : 'no picture'}, ${f.strokes.length} line(s)${hadServerPicture ? ' · the old picture\'s place on the server is let go, the pasted one goes up' : ''}`);
-      renderMainFrame(div, fid);
+      const hadServerPicture = !!lf.r2Key;
+      lf.src = clip.bgImage || '';
+      lf.r2Key = undefined;
+      lf.strokes = JSON.parse(JSON.stringify(clip.strokes || []));
+      lf.drawMode = lf.strokes.length > 0;
+      if (lf.serverFrameId) markFrameDirty(lf.serverFrameId);
+      bumpRenderTick();   // the watcher sees a change (the shot was changed in place)
+      trace(`paste: onto shot ${state().frames.findIndex((x) => x.id === fid) + 1}'s own card — ${lf.src ? 'a picture' : 'no picture'}, ${lf.strokes.length} line(s)${hadServerPicture ? ' · the old picture\'s place on the server is let go, the pasted one goes up' : ''}`);
+      // (the card on screen now — the one from when PASTE was pressed may be gone)
+      const mdiv = div.isConnected ? div
+        : (document.querySelector(`#mainScroll .frame-card[data-mfid="${fid}"]`) as HTMLElement | null) ?? div;
+      renderMainFrame(mdiv, fid);
       const vdiv = document.querySelector(`.frame-card[data-vfid="${fid}"]`) as HTMLElement | null;
       if (vdiv) renderVersionFrame(vdiv, fid);
       if (s.currentViewMode === 'overview' || s.currentViewMode === 'grid4' || s.currentViewMode === 'grid3x2') {
