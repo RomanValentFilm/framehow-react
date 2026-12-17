@@ -39,6 +39,7 @@ const CANONICAL: [string, string[]][] = [
 const CANONICAL_TEXT: [string, string][] = [
   ['.view-btn[data-view="3x2"]', '3×2VIEW'],
   ['.view-btn[data-view="grid4"]', 'M+3'],
+  ['#pictsBtn', 'LIBRARY'],
 ];
 
 /** Buttons a fitting project does not use. */
@@ -52,9 +53,12 @@ const HIDDEN_IN_FITTING = [
 ];
 
 /** Fitting wording. */
+// 17 Dec 2026 (Roman): CAST BOARD → CAST, LOOKS GALLERY → PICK ("you pick the
+// best look there"), LIBRARY → PHOTOS. Plan: docs/fitting-plan-17dec.md.
 const FITTING_TEXT: [string, string][] = [
-  ['.view-btn[data-view="3x2"]', 'CAST BOARD'],
-  ['.view-btn[data-view="grid4"]', 'LOOKS GALLERY'],
+  ['.view-btn[data-view="3x2"]', 'CAST'],
+  ['.view-btn[data-view="grid4"]', 'PICK'],
+  ['#pictsBtn', 'PHOTOS'],
 ];
 
 let _applied = false;
@@ -115,25 +119,23 @@ function applyFitting(): boolean {
   const vbRight = q('.view-bar .vb-right');
   if (!vbLeft || !vbMiddle || !vbRight) return false;   // not mounted yet
 
-  // CAST BOARD moves to the far left, beside GROUP.
-  const castBoard = q<HTMLElement>('.view-btn[data-view="3x2"]');
-  if (castBoard) vbLeft.appendChild(castBoard);
-
-  // Middle: TALENTS, LOOKS, REFS, separator, NOTES.
+  // THE BAR OF A FITTING (17 Dec 2026, Roman):
+  //
+  //     GROUP   —   CAST · LOOKS · PICK   —   PHOTOS
+  //
+  // GROUP is where it always was (left), PHOTOS too (right). The three in the
+  // middle are moved there, in that order.
+  //
+  // PARKED, NOT REMOVED: TALENTS (the main strip), REFS, NOTES and the CLOSE
+  // button of the gallery are simply NOT moved up here any more — they stay in
+  // the detail bar, which a fitting never shows (globals.css). Their code and
+  // every stored picture are untouched; to bring one back, move it up again.
   vbMiddle.querySelectorAll('.vb-sep-hair').forEach((el) => ((el as HTMLElement).style.display = 'none'));
-  for (const sel of ['.strip-toggle[data-strip="main"]', '.strip-toggle[data-strip="ver"]',
-                     '.strip-toggle[data-strip="refs"]', '#detailBar .vb-sep',
-                     '.view-btn[data-view="notes"]']) {
+  for (const sel of ['.view-btn[data-view="3x2"]', '.strip-toggle[data-strip="ver"]', '.view-btn[data-view="grid4"]']) {
     const el = q<HTMLElement>(sel);
     if (el) vbMiddle.appendChild(el);
   }
-
-  // Right: the gallery button, plus OFF (which shows itself when relevant).
-  // PICTS on the right of LOOKS GALLERY (26 Oct, Roman).
-  for (const sel of ['.view-btn[data-view="off"]', '.view-btn[data-view="grid4"]', '#pictsBtn']) {
-    const el = q<HTMLElement>(sel);
-    if (el) vbRight.appendChild(el);
-  }
+  void vbLeft; void vbRight;
 
   for (const [sel, text] of FITTING_TEXT) {
     const el = q<HTMLElement>(sel);

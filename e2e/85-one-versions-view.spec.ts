@@ -5,7 +5,7 @@
 //   · a storyboard shows VERSIONS and no M+3
 //   · whatever asks a storyboard for the old M+3 view gets VERSIONS — also a
 //     project left in M+3 by an older version
-//   · a fitting keeps its LOOKS GALLERY (the same view under its own name)
+//   · a fitting keeps its gallery (the same view under its own name: PICK since 17 Dec, LOOKS GALLERY before)
 //
 //     npm run t -- -g "one versions view"
 
@@ -23,7 +23,7 @@ const clearTheWay = async (d: Device) => {
   }
 };
 
-test('one versions view: a storyboard has VERSIONS and no M+3; a fitting keeps its LOOKS GALLERY', async ({ browser }) => {
+test('one versions view: a storyboard has VERSIONS and no M+3; a fitting keeps its gallery (PICK)', async ({ browser }) => {
   const { token } = await freshAccount();
   const d = await Device.open(browser, 'desktop', token);
 
@@ -46,12 +46,12 @@ test('one versions view: a storyboard has VERSIONS and no M+3; a fitting keeps i
   await d.setView('grid4');
   await expect.poll(() => vm(d), { timeout: 10_000 }).toBe('overview');
 
-  say('a fitting keeps its LOOKS GALLERY');
+  say('a fitting keeps its gallery, now called PICK');
   await d.newProjectOfKind('ONE VIEW FIT', 'fitting', 2);
   await d.settle();
   await clearTheWay(d);
   await expect(mPlus3).toBeVisible();
-  await expect(mPlus3).toHaveText('LOOKS GALLERY');
+  await expect(mPlus3).toHaveText('PICK');
   await mPlus3.click();
   await expect.poll(() => vm(d), { timeout: 10_000 }).toBe('grid4');
   await d.close();

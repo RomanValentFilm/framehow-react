@@ -1753,6 +1753,41 @@ body.fitting-mode.detail-open .detail-bar{display:none !important;}
   body.fitting-mode.detail-open .columns{padding-top:0;}
 }
 
+/* ============================================================
+   CAST — A FITTING'S GRID (17 Dec 2026, Roman; docs/fitting-plan-17dec.md)
+   Two cards in a row, 1 % padding (was three, and 3 / 3 / 2 %). Sideways and on
+   the desktop: still two in a row, each as wide as if there were three (32vw =
+   (100 − 4 × 1) / 3), the pair in the middle — the same order on every device.
+   ============================================================ */
+body.fitting-mode .grid3x2-container{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1vw;padding:1vw;}
+@media (orientation:landscape){
+  body.fitting-mode .grid3x2-container{grid-template-columns:repeat(2,32vw);justify-content:center;}
+}
+html.island body.fitting-mode .grid3x2-container{padding-left:max(calc(1vw - var(--cl,0px)),var(--il,0px));padding-right:max(calc(1vw - var(--cr,0px)),var(--ir,0px));}
+/* no "page" line every six cards: a fitting has no 3x2 pages */
+body.fitting-mode .grid3x2-page-sep{display:none;}
+/* the small LOOKS / REFS / NOTES buttons above a card are parked with their strips */
+body.fitting-mode .g3-quick-btns{display:none !important;}
+/* under a card in CAST only HIDE stays (NEW has its own place, photos are shot in LOOKS) */
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-mact="new"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-mact="upload"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-mact="draw"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-mact="camera"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-mact="write"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-action="upload"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-action="draw"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-action="camera"],
+body.fitting-mode .grid3x2-card-wrap .act-btn[data-action="text"],
+body.fitting-mode .grid3x2-card-wrap .act-new-shot,
+body.fitting-mode .grid3x2-card-wrap .act-sep{display:none !important;}
+/* "+ NEW": a place as big as a card, the button a quarter of it, in the middle */
+.g3-new-tile{min-width:0;aspect-ratio:9/16;display:flex;align-items:center;justify-content:center;}
+.g3-new-btn{width:50%;aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;
+  background:rgba(0,0,0,.6);border:none;outline:none;border-radius:var(--radius-sm);color:#fff;cursor:pointer;
+  font-family:var(--mono);font-weight:700;font-size:clamp(13px,1.7vw,24px);letter-spacing:.08em;line-height:1;}
+.g3-new-btn span:first-child{font-size:1.6em;font-weight:400;}
+@media (hover:hover){.g3-new-btn:hover{background:rgba(0,0,0,.75);}}
+
 /* CAST BOARD needs a landscape screen (it is the 3x2 grid). A fitting project
    is held in portrait most of the time, so hide the button there rather than
    let it open a "rotate your device" message. */

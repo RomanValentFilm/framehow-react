@@ -1100,3 +1100,11 @@ Nothing yet.
 ## v5.0.378 · #930 — on dev, run 898 (9 Dec 12:46)
 What is in it so far (files only):
 - A NEW FRAME: THE PAGE IS DRAWN ONCE, NOT THREE TIMES (Roman, 107 shots on the iPad, 9 Dec: "takes a while, is not instant"; his log: 234 + 226 ms at the tap, 265 ms two seconds later). actions.ts: the drawing before flashNewFrame is gone (flashNewFrame draws the page itself, with the outline). helpers.ts: the outline is taken off the card after 1.4 s instead of redrawing the whole page. Same look, a third of the work.
+
+## v5.0.416 · #968 — 17 Dec 2026 — on DEV only (run 950, green 1)
+
+**Fitting can be looked at again — on the dev address only.**
+On dev.… the FITTING button is in the start box and fitting projects are in the project list, on every device, with
+nothing to switch. On framehow.com/app and in the App Store app nothing changes: Fitting stays shut (test 87).
+A device's own switch (fh_fitting = on / off) still wins. File: src/lib/fittingSwitch.ts.
+Why: Roman starts work on Fitting and wants to see what exists before he describes his changes.

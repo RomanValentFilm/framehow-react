@@ -761,6 +761,24 @@ export function renderGrid3x2(): void {
     renderGrid3x2Card(cardWrap, f.id);
     container.appendChild(cardWrap);
   });
+  // "+ NEW" — A FITTING'S OWN WAY TO ADD A TALENT (17 Dec 2026, Roman): the
+  // buttons under a card are gone in CAST, so NEW gets the next free place
+  // after the last card. The place is as big as a card (page colour); the button
+  // in its middle is about a quarter of it: 60 % black, no outline, white, two
+  // lines. NOT a .grid3x2-card-wrap — the drag-reorder and the scribble zones
+  // count those. Not while a group is open, and not while re-ordering.
+  if (s.projectType === 'fitting' && s.activeGroupId === null && s.reorderFid === null) {
+    const last = visibleFrames[visibleFrames.length - 1];
+    const tile = document.createElement('div');
+    tile.className = 'g3-new-tile';
+    tile.innerHTML = '<button type="button" class="g3-new-btn" id="g3NewTalentBtn"><span>+</span><span>NEW</span></button>';
+    tile.querySelector('button')!.addEventListener('click', () => {
+      const lastCard = container.querySelector(`.grid3x2-card-wrap[data-g3fid="${last.id}"] .frame-card`) as HTMLElement | null;
+      const fn = (window as any).__fh_handleMainAction;
+      if (fn && lastCard) fn('new', last.id, lastCard);
+    });
+    container.appendChild(tile);
+  }
   overviewScroll.appendChild(container);
 
   // Set per-element margins: inter-row gap accounts for text area height
@@ -784,7 +802,8 @@ export function renderGrid3x2(): void {
 export function recalcGrid3x2Margins(): void {
   const container = document.querySelector('.grid3x2-container') as HTMLElement | null;
   if (!container) return;
-  const vw2 = Math.round(window.innerWidth * 0.02);
+  // (a fitting's CAST: 1 % everywhere — Roman, 17 Dec; all other projects 2 % as before)
+  const vw2 = Math.round(window.innerWidth * (state().projectType === 'fitting' ? 0.01 : 0.02));
   container.style.rowGap = '0';
   // All card-wraps: uniform bottom margin = 2vw
   container.querySelectorAll('.grid3x2-card-wrap').forEach((cw: Element) => {
