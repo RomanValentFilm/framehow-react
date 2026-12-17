@@ -952,8 +952,10 @@ What is in it:
 What is in it:
 - UNDO IN THE BIG DRAW VIEW TAKES BACK THE LAST THING DONE (Roman, 9 Dec: 4 strokes, erase the 3rd, undo → it took the 4th; "it should bring back stroke 3"). The pen now tells each line drawn and each line rubbed out (drawing.ts 'fhpen'); the big view keeps the list (fullscreen.ts). Undo: a drawn line goes, a rubbed-out line comes back to its place. Redo does it again. The list holds only while it is true of the drawing on screen; otherwise undo falls back to "the last line goes", as before. Cards unchanged. Test 89, second test, with the lines told apart by their height.
 
-## v5.0.415 · #967 (next)
-What is in it so far (files only):
+## v5.0.416 · #968 (next)
+Nothing yet.
+
+## v5.0.415 · #967 — LIVE, run 949 (14 Dec 09:54), 5 tests green (both paste tests; runs 947 and 948 before it were red on the second test's own setup — the iPad's rename not sent, then an idle iPad not asked to fetch). Full run 946 before it: 228 passed, 1 failed (this fault), 7 skipped. No full run AFTER this fix.
 - NEVER LOSE WORK — A PASTE ANSWERED AFTER A FETCH LANDS ON THE LIVE SHOT (FULL RUN 946, 14 Dec: 228 passed, 1 FAILED, 7 skipped — the one red was the new test 103, and it was the APP, not the test). Read in the failure's own log: 11:42:16 a fetch landed ("pull: remote is newer (Desktop)", the shots rebuilt), then "paste: onto shot 1's own card — a picture", push OK — and the card still showed the old picture. The "override the original frame?" question stands open as long as the person takes; the answer pasted onto the shot object taken BEFORE the question, which the fetch had replaced. Nothing of the paste was left. The same thing WRITE had (17 Oct) and cures by looking the shot up again; the paste did not. Now it does (shot, clipboard and the card on screen are looked up when the answer comes; log "paste: the shot under the question was replaced…"). actions.ts. Test 103 has a second test: PASTE pressed, the other device renames that very shot, the fetch lands under the open question, then yes — the picture is the pasted one, the name stays, the server and the other device have it. The hook that answers the question now waits for it.
 - STILL OPEN, SAME KIND (read, not changed): HIDE / DELETE of a version (the choice box) also work on the version taken before the box — a fetch meanwhile makes HIDE do nothing; DELETE still tells the server. To do with a test.
 

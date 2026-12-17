@@ -35,14 +35,18 @@
   .hero-cta{display:inline-block;font-family:var(--font);font-size:16px;font-weight:600;padding:14px 36px;border-radius:8px;background:var(--accent);color:#fff;border:none;cursor:pointer;transition:background .2s,transform .15s;text-decoration:none;}
   .hero-cta:hover{background:#b01f2a;transform:translateY(-1px);}
 
-  /* VIDEO (placeholder until the film exists) */
+  /* VIDEO — the film (16 Dec): the thumbnail with the play button; a press puts the player in its place */
   .video{width:100%;max-width:960px;/* 20% smaller (Roman, 2 Nov; was 1200px) */margin:0 auto;padding:0 24px;}
-  .video-box{position:relative;border-radius:12px;overflow:hidden;background:var(--surface);aspect-ratio:2359/1521;}
+  .video-box{position:relative;border-radius:14px;overflow:hidden;background:var(--surface);aspect-ratio:2359/1521;/* one plain grey line (Roman, 16 Dec: the dark film needs an edge; no double frame) */border:2px solid #888;}
   .video-box img{width:100%;height:100%;object-fit:cover;display:block;}
   .video-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.28);}
   .video-play .circle{width:88px;height:88px;border-radius:50%;background:rgba(213,38,50,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 30px rgba(0,0,0,.45);}
   .video-play .circle::after{content:"";margin-left:7px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #fff;}
   .video-play{cursor:pointer;}
+  .video-box video{width:100%;height:100%;display:block;background:#000;}
+  /* the film has the iPad's own shape (1554:1080), a little squarer than the thumbnail (2359:1521). Roman 17 Dec: pressing play must NOT make the page taller — so the box keeps the thumbnail's HEIGHT and gets narrower instead (1554/1080 ÷ 2359/1521 = 92.78 % of the width), centred. */
+  .video-box.playing{aspect-ratio:1554/1080;width:92.78%;margin:0 auto;}
+  .video-box.playing img,.video-box.playing .video-play{display:none;}
   .video-play .soon{display:none;}
   .video-box.soon-on .video-play .soon{display:inline-block;}
   .video-play .soon{font-size:13px;font-weight:700;letter-spacing:2px;color:#fff;background:rgba(0,0,0,.55);padding:5px 12px;border-radius:4px;}
@@ -120,8 +124,8 @@
   .footer a{color:#777;text-decoration:underline;}.footer a:hover{color:var(--text);}
 
   @media (max-width:500px){
-    .video{padding:0 1px;}
-    .video-box{border-radius:0;}
+    .video{padding:0 20px;}/* Roman 17 Dec: on the phone the picture and the film were too wide (edge to edge) — room at both sides, the grey line all round */
+    .video-box{border-radius:8px;}
     .workflow,.fittings{padding:0 16px;}
     .step img{border-radius:8px;box-shadow:0 0 0 7px #2a2a2a,0 0 0 8px #888,0 10px 30px rgba(0,0,0,.75);}
     .cta-columns{flex-direction:column;align-items:center;gap:32px;}
@@ -151,11 +155,10 @@ if(window.navigator.standalone || window.matchMedia('(display-mode: standalone)'
 </section>
 
 <div class="video">
-  <!-- THE VIDEO GOES HERE. Until it exists: Roman's thumbnail and "coming soon". -->
+  <!-- THE FILM (16 Dec). Roman's thumbnail and the play button; the film itself (23 MB) is fetched only when play is pressed. It lives in the R2 bucket framehow-media, at media.framehow.com — NOT in this folder: the site's file hosting ignores "give me from byte N" (measured 16 Dec: status 200, the whole file), so the time bar could not jump and iPhones may refuse to play. New film: npx wrangler r2 object put framehow-media/framehow-film.mp4 --file <film> --content-type video/mp4 --remote -->
   <div class="video-box">
     <img src="/img/video-thumb.jpg" width="2359" height="1521" alt="Framehow — the 3x2 view with storyboard frames, drawings and setups">
-    <!-- "COMING SOON" shows only when the field is pressed (Roman, 2 Nov) -->
-    <div class="video-play" onclick="this.parentNode.classList.toggle('soon-on')"><span class="circle"></span><span class="soon">VIDEO COMING SOON</span></div>
+    <div class="video-play" onclick="var b=this.parentNode,v=document.createElement('video');v.src='https://media.framehow.com/framehow-film-2.mp4';v.controls=true;v.setAttribute('playsinline','');b.classList.add('playing');b.appendChild(v);v.play();"><span class="circle"></span></div>
   </div>
 </div>
 
@@ -229,8 +232,8 @@ if(window.navigator.standalone || window.matchMedia('(display-mode: standalone)'
       <img src="/img/wf/18.jpg" srcset="/img/wf/18-1200.jpg 1200w, /img/wf/18.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SORT SHOOTING ORDERS, make SCHEDULES.">
     </article>
     <article class="step">
-      <div class="step-text"><h3>SHOOTING ORDER, BREAKS, COMPANY MOVES.</h3><p>Sort automatically, rearrange manually. See all the info associated with your shots at once, also camera angles and sketches.</p></div>
-      <img src="/img/wf/19.jpg" srcset="/img/wf/19-1200.jpg 1200w, /img/wf/19.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SHOOTING ORDER, BREAKS, COMPANY MOVES.">
+      <div class="step-text"><h3>SHOOTING ORDERS, BREAKS, COMPANY MOVES.</h3><p>Sort automatically, rearrange manually. See all the info associated with your shots at once, also camera angles and sketches.</p></div>
+      <img src="/img/wf/19.jpg" srcset="/img/wf/19-1200.jpg 1200w, /img/wf/19.jpg 2360w" sizes="(max-width: 1148px) 81vw, 891px" width="2360" height="1595" loading="lazy" decoding="async" alt="SHOOTING ORDERS, BREAKS, COMPANY MOVES.">
     </article>
     <article class="step">
       <div class="step-text"><h3>SCRIPT &amp; CONTINUITY: NOTES and CELL TABLES</h3><p>Create customisable cells and notes associated with each frame.</p></div>

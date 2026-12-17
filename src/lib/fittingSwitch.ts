@@ -13,6 +13,19 @@
 //
 // The rule for later, in Roman's words: Framehow shows only Framehow projects,
 // the Fitting app only fitting projects — same account, same server.
+//
+// THE DEV ADDRESS IS THE WORKSHOP (17 December, Roman: "I need to see what we
+// have at this stage so I can describe the changes"). On dev.… the doors are
+// open by themselves, on every device, with nothing to set — an iPad's
+// home-screen app has no address bar and no console to set a switch in.
+// The public address (framehow.com/app, and the App Store shell that loads it)
+// stays shut exactly as before; so does a local build, which the tests run on.
+// A device can still say so itself: fh_fitting = 'on' or 'off' wins.
 export function fittingEnabled(): boolean {
-  try { return localStorage.getItem('fh_fitting') === 'on'; } catch { return false; }
+  try {
+    const said = localStorage.getItem('fh_fitting');
+    if (said === 'on') return true;
+    if (said === 'off') return false;
+    return window.location.hostname.startsWith('dev.');
+  } catch { return false; }
 }
