@@ -224,6 +224,9 @@ export function initFramehow(): void {
     if (lvlEl) setVersionStars(fid, vi, starStrip, +lvlEl.dataset.starlevel!);
     else toggleStar(fid, vi, starStrip);
     const newIdx = getStripActiveTab(fid, starStrip);
+    // A fitting's CAST card shows the look with the most stars: a star given or
+    // taken lets the card choose again (overview.ts, bestLookIdx).
+    if (state().projectType === 'fitting' && starStrip === 'ver') delete state().crossCompare[fid];
     // A STAR IS ON ITS CARD AT ONCE (13 Nov, Roman's iPad: "they take a while till
     // they show … we want to have it instant"). A tap on a star drew every shot
     // of the project again — 880 ms for the 26 of WF 7 — before the star was to

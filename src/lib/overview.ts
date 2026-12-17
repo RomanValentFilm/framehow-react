@@ -24,6 +24,8 @@ import {
   ensureStripVersions,
   clearReorder, canvasHintFor, talentHintHTML, isNewlyAddedFrame, revealActiveVersionTab } from './helpers';
 import { restoreCanvas, restoreMainCanvas, setupMainDrawing } from './drawing';
+import { versionStars } from './helpers';
+import { trace } from './syncTrace';
 import { renderVersionFrame, newShotButtonHTML, wireNewShotButton } from './render';
 import { showLabelEdit, showVerLabelEdit, showDeleteChoice, showConfirm } from './modals';
 import { renameFrame, unhideFrame } from './actions';
@@ -754,6 +756,9 @@ export function renderGrid3x2(): void {
 
   const container = document.createElement('div');
   container.className = 'grid3x2-container' + (s.reorderFid !== null ? ' g3-reorder-mode' : '');
+  // A fitting's CAST, drawn afresh: every card shows its best look again (the star
+  // rule) — a look one only peeked at with the arrows is not kept.
+  if (s.projectType === 'fitting') for (const vf of visibleFrames) delete s.crossCompare[vf.id];
 
   visibleFrames.forEach((f: any, idx: number) => {
     // Page separator after every 6 frames
@@ -830,6 +835,87 @@ export function recalcGrid3x2Margins(): void {
   });
 }
 
+/* ── A FITTING HAS NO MAIN PICTURE (17 Dec 2026, Roman — "Way B", docs/fitting-plan-17dec.md) ──
+ * A talent's card in CAST is its stack of LOOKS. It shows the look with the MOST
+ * STARS; none starred → the first. Arrows and swipe go 1, 2, 3 — look 1 never
+ * twice, and never a "main" picture. A tap on the photo opens LOOKS on that
+ * talent; PICK under the card opens PICK on it. The card keeps the main card's
+ * frame (name, re-order, HIDE = the whole talent); only its picture is a look's.
+ * Hidden looks are never shown. Old fittings keep their TALENT picture in the
+ * data — it is simply not drawn. */
+export function bestLookIdx(fid: number): number {
+  const looks = getStripVersions(fid, 'ver') || [];
+  // most stars first; among equals a look that HAS something on it before an empty one; then the earlier one
+  let best = -1, bestScore = -1;
+  for (let i = 0; i < looks.length; i++) {
+    const v: any = looks[i];
+    if (v.hidden) continue;
+    const filled = v.type !== 'empty' || !!v.bgImage || (v.strokes && v.strokes.length > 0);
+    const score = versionStars(v) * 2 + (filled ? 1 : 0);
+    if (score > bestScore) { best = i; bestScore = score; }
+  }
+  return best;                                   // -1: this talent has no look to show
+}
+function _nextLook(fid: number, from: number, dir: -1 | 1): number {
+  const looks = getStripVersions(fid, 'ver') || [];
+  for (let i = from + dir; i >= 0 && i < looks.length; i += dir) if (!looks[i].hidden) return i;
+  return -1;
+}
+/** CAST → LOOKS, on this talent (and on the look the card was showing). */
+export function fittingGoToLooks(fid: number, lookIdx: number): void {
+  if (lookIdx >= 0) setStripActiveTab(fid, 'ver', lookIdx);
+  useStore.setState({ activeStrips: ['ver'] as any, currentViewMode: 'ver' as any, needsStripVisible: false, notesStripVisible: false });
+  (window as any).__fh_renderAll?.();
+  const land = () => (document.querySelector(`#versionsScroll .frame-card[data-vfid="${fid}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+  requestAnimationFrame(() => requestAnimationFrame(land));
+  trace(`fitting: CAST → LOOKS on talent ${fid}${lookIdx >= 0 ? `, look ${lookIdx + 1}` : ''}`);
+}
+/** CAST → PICK, on this talent. */
+export function fittingGoToPick(fid: number): void {
+  useStore.setState({ activeStrips: ['main', 'ver'] as any, needsStripVisible: false, notesStripVisible: false });
+  (window as any).__fh_setViewMode?.('grid4');
+  const land = () => (document.querySelector(`#overviewScroll .g4-row[data-ofid="${fid}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'start' });
+  requestAnimationFrame(() => requestAnimationFrame(land));
+  trace(`fitting: CAST → PICK on talent ${fid}`);
+}
+function _addFittingLookNav(wrap: HTMLElement, fid: number, lookIdx: number): void {
+  const cw = wrap.querySelector('.canvas-wrap') as HTMLElement | null;
+  if (!cw) return;
+  const step = (dir: -1 | 1) => {
+    const n = _nextLook(fid, lookIdx, dir);
+    if (n < 0) return;
+    state().crossCompare[fid] = n;
+    setStripActiveTab(fid, 'ver', n);
+    renderGrid3x2Card(wrap, fid);
+  };
+  if (lookIdx >= 0) {
+    const prev = _nextLook(fid, lookIdx, -1), next = _nextLook(fid, lookIdx, 1);
+    cw.insertAdjacentHTML('beforeend',
+      (prev >= 0 ? '<button class="nav-arrow nav-arrow-left" data-g3nav="left">‹</button>' : '') +
+      (next >= 0 ? '<button class="nav-arrow nav-arrow-right" data-g3nav="right">›</button>' : ''));
+    cw.querySelectorAll('[data-g3nav]').forEach((btn) =>
+      btn.addEventListener('click', (e) => { e.stopPropagation(); step((btn as HTMLElement).dataset.g3nav === 'left' ? -1 : 1); }));
+    if (isTouch) {
+      let sx = 0, sy = 0;
+      cw.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      cw.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
+        if (state().setupMode) return;
+        step(dx < 0 ? 1 : -1);
+      });
+    }
+  }
+  // A TAP ON THE PHOTO → LOOKS. Not on the stars, the arrows, the full-screen
+  // arrow or a tag; not while re-ordering.
+  cw.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.star-btn, .nav-arrow, .max-btn, .strip-tag, .setup-tag, button, a')) return;
+    if (state().reorderFid !== null || state().setupMode) return;
+    fittingGoToLooks(fid, lookIdx);
+  });
+}
+
 export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
   const s = state();
   const f = s.frames.find((x: any) => x.id === fid);
@@ -845,7 +931,18 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
   // Grid 3×2 always uses 'ver' as companion — same as MAIN STRIP SINGLE VIEW
   const companionStrip: StripType = 'ver';
   const compareIdx = s.crossCompare[fid] ?? -1;
-  const isCompare = compareIdx >= 0;
+  // A fitting never takes the "version" branch below: its card is the main card's
+  // frame with a look as its picture (see above).
+  const fit = s.projectType === 'fitting';
+  let lookIdx = -1;
+  let look: any = null;
+  if (fit) {
+    const looks = getStripVersions(fid, companionStrip) || [];
+    lookIdx = compareIdx >= 0 && compareIdx < looks.length && !looks[compareIdx].hidden ? compareIdx : bestLookIdx(fid);
+    look = lookIdx >= 0 ? looks[lookIdx] : null;
+    if (lookIdx >= 0) s.crossCompare[fid] = lookIdx;
+  }
+  const isCompare = !fit && compareIdx >= 0;
   const ar = `${f.cropW || 16}/${f.cropH || 9}`;
 
   if (isCompare) {
@@ -1004,7 +1101,15 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
     const colorDots = drawToolbarHTML(fid, 'data-g3mfid', fid);
     const viewMode = s.showText[fid];
     let bodyHTML = '';
-    if (viewMode === 'text') {
+    const lcid = `g3_lk_${fid}`;
+    if (fit) {
+      // THE PICTURE OF A TALENT'S CARD IS A LOOK (words of the empty card: Roman, 17 Dec)
+      const lookEmpty = !look || look.type === 'empty';
+      bodyHTML = `<div class="canvas-wrap g3-look" style="aspect-ratio:${ar}"><canvas id="${lcid}" width="${f.cropW || 540}" height="${f.cropH || 960}"></canvas>${
+        look && look.pictureDeleted && !look.bgImage ? `<div class="canvas-hint picts-deleted"><span>You deleted this picture</span></div>`
+          : lookEmpty ? `<div class="canvas-hint main-hint"><span>tap to add<br><b>LOOKS</b><br>for this talent</span></div>` : ''
+      }${look && !lookEmpty ? starHTML(fid, lookIdx, companionStrip) + stripTagHTML(fid, lookIdx, companionStrip) : ''}</div>`;
+    } else if (viewMode === 'text') {
       bodyHTML = `<div class="canvas-wrap text-view" style="aspect-ratio:${ar}"><textarea class="frame-text-edit" data-textfid="${fid}" placeholder="No text — click to add">${f.textContent || ''}</textarea></div>`;
     } else {
       bodyHTML = `<div class="canvas-wrap${s.drawActive[fid] === 'main' ? ' draw-active' : ''}" style="aspect-ratio:${ar}">${
@@ -1028,7 +1133,7 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
     const _ph2 = Math.min(window.innerWidth, window.innerHeight) <= 430;
     const quickBtnsHTML = quickBtnsFor(fid, { ver: vHas2, floor: sHas2, refs: rHas2, needs: nHas2, notes: ntHas2 }, _ph2);
     wrap.innerHTML = `${quickBtnsHTML}<div class="frame-card${g3Reorder ? ' g3-reorder-active' : ''}" data-g3fid="${fid}">
-      <div class="frame-num"><span class="frame-label-tag" data-editlabel="${fid}">${f.label || '#'}</span><button class="vtab pictxt-btn${
+      <div class="frame-num"><span class="frame-label-tag" data-editlabel="${fid}">${f.label || '#'}</span>${fit && look && look.type !== 'empty' ? `<span class="g3-look-tab">${look.label || stripTabPrefix(companionStrip) + (lookIdx + 1)}</span>` : ''}<button class="vtab pictxt-btn${
       viewMode ? ' active' : ''
     }" data-mact="pictxt" data-mfid="${fid}">${btnLabel}</button><div class="reorder-group${
       s.reorderFid === fid ? ' active' : ''
@@ -1045,7 +1150,7 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
         <button class="act-btn${s.drawActive[fid] === 'main' ? ' active' : ''}" data-mact="draw" data-mfid="${fid}">DRAW</button>
         <button class="act-btn" data-mact="camera" data-mfid="${fid}">◎ CAM</button>
         <button class="act-btn" data-mact="write" data-mfid="${fid}">WRITE</button>
-        <button class="act-btn" data-mact="delete" data-mfid="${fid}">HIDE</button>
+        <button class="act-btn" data-mact="delete" data-mfid="${fid}">HIDE</button>${fit ? `<button class="act-btn g3-pick-btn" data-g3pick="${fid}">PICK</button>` : ''}
       </div>
     </div>
     <div class="g3-text-block" data-g3text="${fid}" contenteditable="false">${f.textContent ? f.textContent.replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''}</div>`;
@@ -1191,7 +1296,11 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
       })
     );
     // Canvas setup
-    if (f.drawMode) {
+    if (fit) {
+      const lcvs = card.querySelector(`#${lcid}`) as HTMLCanvasElement | null;
+      if (lcvs && look) restoreCanvas(lcvs, look);
+      (card.querySelector(`[data-g3pick="${fid}"]`) as HTMLElement | null)?.addEventListener('click', (e) => { e.stopPropagation(); fittingGoToPick(fid); });
+    } else if (f.drawMode) {
       const cvs = card.querySelector(`#${mcid}`) as HTMLCanvasElement | null;
       if (cvs) {
         restoreMainCanvas(cvs, f);
@@ -1201,7 +1310,8 @@ export function renderGrid3x2Card(wrap: HTMLElement, fid: number): void {
     // NOTE: canvas click no longer exits 3×2 into the MAIN strip view — tapping
     // a card in 3×2 should do nothing. Navigation stays on the explicit buttons.
     // Cross-swipe/arrows: swipe right → show version content
-    if (!s.drawActive[fid]) _addGrid3x2Nav(wrap, fid, false);
+    if (fit) _addFittingLookNav(wrap, fid, lookIdx);
+    else if (!s.drawActive[fid]) _addGrid3x2Nav(wrap, fid, false);
   }
   // NOTE: wireSetupClicks is NOT called here — the global call in renderAll
   // (render.ts line 156) already wires all [data-setup-fid] buttons. Adding

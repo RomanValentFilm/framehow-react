@@ -1120,3 +1120,12 @@ Why: Roman starts work on Fitting and wants to see what exists before he describ
 - "+ NEW" has its own place after the last card and adds a talent.
 - A storyboard keeps its bar and three in a row (test 104 checks both in one go). Test 85 now expects PICK.
 Not yet: CAST upright on iPad / iPhone (1b), tap on the photo → LOOKS and PICK under the card (1c).
+
+## v5.0.418 · #970 — 17 Dec 2026 — on DEV only (run 952, green 4)
+
+**Fitting, after Roman's first look at step 1a. Fitting projects only.**
+- ONE red button in the bar: the view one is in (in PICK, LOOKS was red too).
+- LOOKS shows the looks alone — the main (TALENTS) strip is parked. Whatever asks a fitting for a strip view gets LOOKS.
+- PICK shows no main card: the talent's name, then its looks — 5 in a row on a wide screen, 3 upright, 2 on an upright phone.
+- The "+ NEW" place is exactly as tall as a card (measured: 507 px beside a 507 px card, the button 254 px), so the
+  button stands level beside card 1, and under card 1 once there are two.

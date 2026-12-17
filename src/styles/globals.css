@@ -1788,6 +1788,10 @@ body.fitting-mode .grid3x2-card-wrap .act-sep{display:none !important;}
 .g3-new-btn span:first-child{font-size:1.6em;font-weight:400;}
 @media (hover:hover){.g3-new-btn:hover{background:rgba(0,0,0,.75);}}
 
+/* a talent's card in CAST shows a look: which one stands beside the name; the photo is a button to LOOKS */
+.g3-look-tab{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);border:1px solid var(--border);border-radius:3px;padding:0 5px;margin-left:6px;line-height:1.5;letter-spacing:.05em;}
+body.fitting-mode .grid3x2-card-wrap .canvas-wrap.g3-look{cursor:pointer;}
+
 /* PICK — A FITTING'S GALLERY (17 Dec 2026): no main card, the talent's name above its looks;
    looks in a row: 5 on a wide screen, 3 upright, 2 on an upright phone. */
 body.fitting-mode .g4-row{flex-direction:column;align-items:stretch;}

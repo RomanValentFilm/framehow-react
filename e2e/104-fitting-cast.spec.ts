@@ -5,7 +5,7 @@
 //   · CAST has TWO cards in a row; on a wide screen each is as wide as if there
 //     were three (32 % of the width) and the pair sits in the middle
 //   · the padding is 1 % (sides, top, between the cards)
-//   · under a card only HIDE is left
+//   · under a card only HIDE and PICK are left
 //   · "+ NEW" has its own place after the last card and adds a talent
 //   · a storyboard opened afterwards has its own bar and three in a row again
 //
@@ -66,7 +66,7 @@ test('fitting cast: the bar GROUP — CAST · LOOKS · PICK — PHOTOS, two card
   expect(Math.abs(g.gap - g.vw * 0.01), 'between the cards: 1 %').toBeLessThanOrEqual(2);
   expect(Math.abs(g.top - g.vw * 0.01), 'top: 1 %').toBeLessThanOrEqual(2);
   expect(Math.abs(g.left - g.right), 'the pair sits in the middle').toBeLessThanOrEqual(3);
-  expect(g.underFirst, 'under a card only HIDE').toEqual(['HIDE']);
+  expect(g.underFirst, 'under a card only HIDE and PICK').toEqual(['HIDE', 'PICK']);
   expect(g.quick, 'no small buttons above a card').toBe(0);
   expect(g.pageLines, 'no page line in a fitting').toBe(0);
   expect(g.newTile, 'the + NEW place is there').toBe(true);
