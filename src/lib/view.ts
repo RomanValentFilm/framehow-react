@@ -1247,7 +1247,7 @@ export function setViewMode(mode: ViewMode, keepCompare?: boolean, forceAnchorFi
   });
   document.querySelectorAll('.strip-toggle').forEach((b) => {
     const strip = (b as HTMLElement).dataset.strip as string;
-    const isGridMode = mode === 'grid3x2';
+    const isGridMode = mode === 'grid3x2' || (state().projectType === 'fitting' && mode === 'grid4');   // a fitting: one red button only
     b.classList.toggle('active', !isGridMode && state().activeStrips.includes(strip as any));
   });
 

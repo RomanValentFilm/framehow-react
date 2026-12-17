@@ -1781,12 +1781,22 @@ body.fitting-mode .grid3x2-card-wrap .act-btn[data-action="text"],
 body.fitting-mode .grid3x2-card-wrap .act-new-shot,
 body.fitting-mode .grid3x2-card-wrap .act-sep{display:none !important;}
 /* "+ NEW": a place as big as a card, the button a quarter of it, in the middle */
-.g3-new-tile{min-width:0;aspect-ratio:9/16;display:flex;align-items:center;justify-content:center;}
-.g3-new-btn{width:50%;aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;
+.g3-new-tile{min-width:0;min-height:120px;display:flex;align-items:center;justify-content:center;}   /* its height = a card's, set in overview.ts */
+.g3-new-btn{height:50%;aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;
   background:rgba(0,0,0,.6);border:none;outline:none;border-radius:var(--radius-sm);color:#fff;cursor:pointer;
   font-family:var(--mono);font-weight:700;font-size:clamp(13px,1.7vw,24px);letter-spacing:.08em;line-height:1;}
 .g3-new-btn span:first-child{font-size:1.6em;font-weight:400;}
 @media (hover:hover){.g3-new-btn:hover{background:rgba(0,0,0,.75);}}
+
+/* PICK — A FITTING'S GALLERY (17 Dec 2026): no main card, the talent's name above its looks;
+   looks in a row: 5 on a wide screen, 3 upright, 2 on an upright phone. */
+body.fitting-mode .g4-row{flex-direction:column;align-items:stretch;}
+body.fitting-mode .g4-main{display:none;}
+.g4-talent-name{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;color:#fff;padding:0 2px;}
+body.fitting-mode .g4-versions{flex:none;}
+body.fitting-mode .g4-ver-col,body.fitting-mode .g4-add-card{width:calc(20% - 6.4px);}
+@media (orientation:portrait){body.fitting-mode .g4-ver-col,body.fitting-mode .g4-add-card{width:calc(33.333% - 5.333px);}}
+@media (max-width:430px) and (orientation:portrait){body.fitting-mode .g4-ver-col,body.fitting-mode .g4-add-card{width:calc(50% - 4px);}}
 
 /* CAST BOARD needs a landscape screen (it is the 3x2 grid). A fitting project
    is held in portrait most of the time, so hide the button there rather than

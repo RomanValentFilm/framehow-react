@@ -979,6 +979,14 @@ export function initFramehow(): void {
       const wasSort = state().sortMode;
       if (wasSort) closeSortMode();
       const strip = (b as HTMLElement).dataset.strip as 'main' | 'ver' | 'floor' | 'refs';
+      // A FITTING HAS ONE STRIP VIEW: LOOKS (17 Dec 2026). The button does not add
+      // or take away columns there — from CAST, from PICK or from LOOKS itself it
+      // always lands on the looks alone.
+      if (state().projectType === 'fitting') {
+        useStore.setState({ activeStrips: ['ver'], currentViewMode: 'ver', needsStripVisible: false, notesStripVisible: false });
+        renderAll();
+        return;
+      }
       const s = state();
       const w = window.innerWidth, h = window.innerHeight;
       const isPhone = Math.min(w, h) <= 430;

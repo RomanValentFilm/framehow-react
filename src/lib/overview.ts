@@ -550,6 +550,13 @@ export function renderGrid4Row(row: HTMLElement, fid: number): void {
     }
   }
   row.appendChild(mainWrap);
+  // A FITTING'S PICK shows no main card (globals.css) — the talent's name stands above its looks.
+  if (s.projectType === 'fitting') {
+    const nm = document.createElement('div');
+    nm.className = 'g4-talent-name';
+    nm.textContent = f.label || 'Name';
+    row.appendChild(nm);
+  }
 
   // ── Versions wrapper ──
   const versionsWrap = document.createElement('div');
@@ -811,6 +818,11 @@ export function recalcGrid3x2Margins(): void {
   });
   // Separator: same gap above and below (2vw).
   // Cards before separator keep their marginBottom (= vw2), so marginTop = 0.
+  // The "+ NEW" place of a fitting is as tall as a card, so its button sits level with
+  // the card beside it — and it holds its row open when it stands alone in one.
+  const tile = container.querySelector('.g3-new-tile') as HTMLElement | null;
+  const firstCard = container.querySelector('.grid3x2-card-wrap .frame-card') as HTMLElement | null;
+  if (tile && firstCard) tile.style.height = firstCard.offsetHeight + 'px';
   container.querySelectorAll('.grid3x2-page-sep').forEach((sep: Element) => {
     const el = sep as HTMLElement;
     el.style.marginTop = '0';

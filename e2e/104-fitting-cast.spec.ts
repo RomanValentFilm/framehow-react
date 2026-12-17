@@ -76,6 +76,40 @@ test('fitting cast: the bar GROUP — CAST · LOOKS · PICK — PHOTOS, two card
   await d.page.locator('#g3NewTalentBtn').click();
   await expect.poll(async () => (await grid(d)).cards, { timeout: 10_000 }).toBe(9);
 
+  say('the + NEW place is level with the card beside it, its button a quarter of a card');
+  await d.page.locator('.grid3x2-container').evaluate((c) => c.scrollIntoView());
+  const lvl = await d.page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('.grid3x2-card-wrap .frame-card')).map((e) => e.getBoundingClientRect());
+    const t = (document.querySelector('.g3-new-tile') as HTMLElement).getBoundingClientRect();
+    const b = (document.querySelector('.g3-new-btn') as HTMLElement).getBoundingClientRect();
+    const sameRow = cards.find((r) => Math.abs(r.top - t.top) < 6);
+    return { tileTop: Math.round(t.top), tileH: Math.round(t.height), cardH: Math.round(cards[0].height), beside: !!sameRow, btnH: Math.round(b.height),
+             btnMid: Math.round(b.top + b.height / 2), tileMid: Math.round(t.top + t.height / 2) };
+  });
+  say(`   + NEW place ${lvl.tileH} px tall (a card: ${lvl.cardH}), beside a card: ${lvl.beside}, button ${lvl.btnH} px`);
+  expect(lvl.beside, 'with 9 cards the + NEW place stands BESIDE the ninth, in the same row').toBe(true);
+  expect(Math.abs(lvl.tileH - lvl.cardH), 'the place is as tall as a card').toBeLessThanOrEqual(2);
+  expect(Math.abs(lvl.btnMid - lvl.tileMid), 'the button sits in the middle of its place').toBeLessThanOrEqual(2);
+  expect(Math.abs(lvl.btnH - lvl.cardH / 2), 'the button is half a card high (a quarter of its area)').toBeLessThanOrEqual(3);
+
+  const reds = () => d.page.evaluate(() => Array.from(document.querySelectorAll('.view-bar button.active'))
+    .filter((b) => (b as HTMLElement).getBoundingClientRect().width > 0).map((b) => (b.textContent ?? '').trim()));
+  const shown = (sel: string) => d.page.evaluate((q) => Array.from(document.querySelectorAll(q))
+    .filter((e) => { const r = (e as HTMLElement).getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length, sel);
+  say('ONE red button: CAST in CAST, LOOKS in LOOKS, PICK in PICK — and no main card in LOOKS or PICK');
+  expect(await reds(), 'in CAST').toEqual(['CAST']);
+  await d.page.locator('#stripBtn-ver').click();
+  await expect.poll(reds, { timeout: 10_000 }).toEqual(['LOOKS']);
+  expect(await shown('#mainScroll .frame-card[data-mfid]'), 'THE MAIN (TALENTS) STRIP IS SHOWN IN LOOKS').toBe(0);
+  expect(await shown('.frame-card[data-vfid]'), 'the look cards are there').toBeGreaterThan(0);
+  await d.page.locator('.view-btn[data-view="grid4"]').click();
+  await expect.poll(reds, { timeout: 10_000 }).toEqual(['PICK']);
+  expect(await shown('.g4-main'), 'A MAIN CARD IS SHOWN IN PICK').toBe(0);
+  expect(await shown('.g4-talent-name'), 'each talent has its name above its looks').toBe(9);
+  expect(await shown('#vbOffBtn'), 'PICK has no CLOSE button').toBe(0);
+  await d.page.locator('.view-btn[data-view="3x2"]').click();
+  await expect.poll(reds, { timeout: 10_000 }).toEqual(['CAST']);
+
   say('upright (820 × 1180): two in a row, filling the width');
   await d.page.setViewportSize({ width: 820, height: 1180 });
   await d.page.waitForTimeout(700);            // (today a turn upright still leaves the grid — step 1b changes that; so ask for it again)

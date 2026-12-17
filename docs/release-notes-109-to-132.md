@@ -1108,3 +1108,15 @@ On dev.… the FITTING button is in the start box and fitting projects are in th
 nothing to switch. On framehow.com/app and in the App Store app nothing changes: Fitting stays shut (test 87).
 A device's own switch (fh_fitting = on / off) still wins. File: src/lib/fittingSwitch.ts.
 Why: Roman starts work on Fitting and wants to see what exists before he describes his changes.
+
+## v5.0.417 · #969 — 17 Dec 2026 — on DEV only (run 951, green 4)
+
+**Fitting, step 1a (Roman's plan of 17 Dec — docs/fitting-plan-17dec.md). Fitting projects only.**
+- The bar of a fitting: GROUP — CAST · LOOKS · PICK — PHOTOS (was CAST BOARD, TALENTS, LOOKS, REFS, NOTES, LOOKS GALLERY, LIBRARY).
+  TALENTS, REFS, NOTES and the gallery's CLOSE are parked: still in the page, in the bar a fitting never shows.
+- CAST: two cards in a row, 1 % padding (was three, 3 / 3 / 2 %). Measured in the test: 1440 px screen → two cards of
+  461 px in the middle, 14 px between and on top; 820 px upright → two cards of 398 px, 8 px at the sides and between.
+- Under a card in CAST only HIDE; no small buttons above a card; no page line.
+- "+ NEW" has its own place after the last card and adds a talent.
+- A storyboard keeps its bar and three in a row (test 104 checks both in one go). Test 85 now expects PICK.
+Not yet: CAST upright on iPad / iPhone (1b), tap on the photo → LOOKS and PICK under the card (1c).

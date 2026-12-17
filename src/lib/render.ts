@@ -124,7 +124,17 @@ function renderAllNow(): void {
   const _w = window.innerWidth, _h = window.innerHeight;
   const _isPhone = Math.min(_w, _h) <= 430;
   const _isTablet = navigator.maxTouchPoints > 1 && !_isPhone && Math.min(_w, _h) <= 830; // excludes iPad Pro
-  const s0 = state();
+  let s0 = state();
+  // A FITTING'S STRIP VIEW IS ITS LOOKS AND NOTHING ELSE (17 Dec 2026, Roman:
+  // "LOOKS and PICK still show the main card — no need for that"). The main
+  // strip (TALENTS), REFS and NOTES are parked: whatever asks for a strip view in
+  // a fitting — a button, a turn, a view remembered from before — gets LOOKS alone.
+  // The grid (CAST) and the gallery (PICK) keep their own strips, as they need them.
+  if (s0.projectType === 'fitting' && s0.currentViewMode !== 'grid3x2' && s0.currentViewMode !== 'grid4' && s0.currentViewMode !== 'overview'
+      && (s0.activeStrips.length !== 1 || s0.activeStrips[0] !== 'ver' || s0.currentViewMode !== 'ver' || s0.needsStripVisible || s0.notesStripVisible)) {
+    useStore.setState({ activeStrips: ['ver'], currentViewMode: 'ver', needsStripVisible: false, notesStripVisible: false });
+    s0 = state();
+  }
   if (_isPhone) {
     if (_h > _w && s0.activeStrips.length > 1) {
       // iPhone portrait: max 1 strip, hide NEEDS + NOTES
@@ -211,7 +221,8 @@ function renderAllNow(): void {
   document.querySelectorAll('.strip-toggle').forEach((b) => {
     const strip = (b as HTMLElement).dataset.strip as StripType;
     // Only suppress strip toggles in grid3x2 (it always uses ver internally)
-    const isGridMode = s.currentViewMode === 'grid3x2';
+    // — and in a fitting's PICK: ONE red button, the view one is in (17 Dec, Roman).
+    const isGridMode = s.currentViewMode === 'grid3x2' || (s.projectType === 'fitting' && s.currentViewMode === 'grid4');
     b.classList.toggle('active', !isGridMode && s.activeStrips.includes(strip));
     // Sync button label from stripDefs — and SHOT from the column names (#510)
     const def = s.stripDefs.find((d) => d.id === strip);
